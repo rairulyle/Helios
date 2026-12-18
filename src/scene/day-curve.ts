@@ -75,6 +75,8 @@ export interface DayCurveData
     radiusM:  number;
     //Height of the plane the track lies on, from the same place: the roof under a home model, else the ground.
     baseM?:   number;
+    //How much taller than a true half sphere the sky is drawn (home-model), for the leader up to the sun.
+    skyStretch?: number;
     //0 .. 1 of the day written on. The day writes itself round from its own midnight, so the sweep IS the day
     //running, not an effect laid over it.
     sweep:    number;
@@ -82,7 +84,7 @@ export interface DayCurveData
 
 //What a caller upstream of the engine can know: everything but the radius, which the engine stamps on from the
 //arc scale.
-export type DayCurveInput = Omit<DayCurveData, 'radiusM' | 'baseM'>;
+export type DayCurveInput = Omit<DayCurveData, 'radiusM' | 'baseM' | 'skyStretch'>;
 
 //The live sun, in degrees, as the renderer holds it.
 export interface CurveSun
@@ -372,7 +374,7 @@ function addSunBeads(scene: DayCurveScene, camera: SceneCamera, curve: DayCurveD
     const az  = sun.azimuth  * DEG;
     const east  = curve.radiusM * Math.cos(alt) * Math.sin(az);
     const north = curve.radiusM * Math.cos(alt) * Math.cos(az);
-    const sunP   = camera.project3(east, north, (curve.baseM ?? 0) + curve.radiusM * Math.sin(alt));
+    const sunP   = camera.project3(east, north, (curve.skyStretch ?? 1) * curve.radiusM * Math.sin(alt));
     const ground = camera.project3(east, north, 0);
     const pass = ground.depth > 0 ? scene.near : scene.far;
 

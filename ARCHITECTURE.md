@@ -245,9 +245,10 @@ on-screen bounds sit in the middle of the area left by the chips (`hud/scene-chr
 reports them, `pinnedCluster()` places the power chips). Ground, buildings and overlays
 share that anchor, so they move together. `scene-zoom: fit` takes the largest zoom at
 which the bounds fit at every bearing of a full turn, at the pitch the card opened on.
-`dome.ts` sizes the sky dome on the same full turn and stands it on the roof; every
-celestial layer goes through `_skyDome()`, which without a model is the card-fitted dome
-on the ground.
+`dome.ts` sizes the sky dome on the same full turn, on the ground and around the house,
+and stretches its heights by the height of the roof so the sun path goes over it. Every
+celestial layer goes through `_skyDome()`, which without a model is the card-fitted half
+sphere. `occlusion.ts` tells which points of it the simplified volumes hide.
 
 ### Sun + shadows, `core/time/sun.ts`, `scene/sun-arc.ts`
 

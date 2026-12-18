@@ -1,5 +1,6 @@
 //The sky dome over a detailed home. Sized to the card alone it is smaller than the house on a close view, and the
-//sun path would cross its front; standing on the roof and reaching around the house, the path passes over it.
+//sun path would cut through it. This one stands on the ground around the house and is drawn taller by the height of
+//the roof, so the path runs from ground to ground over the top. Directions stay true, only heights are stretched.
 
 import { DEG, SUN_ARC_RADIUS_M } from '../../core/config/constants';
 import type { Point } from '../../core/render-kit/geometry';
@@ -11,8 +12,8 @@ export interface SkyDome
 {
     //Radius in metres, as a multiple of SUN_ARC_RADIUS_M.
     scale: number;
-    //Height of the dome's centre above the ground.
-    baseM: number;
+    //What heights on the dome are multiplied by; 1 is a true half sphere.
+    stretch: number;
 }
 
 export interface DomeHome
@@ -23,22 +24,23 @@ export interface DomeHome
 }
 
 //Kept clear along the card's edges for the sun's disc.
-const EDGE_PX     = 16;
+const EDGE_PX     = 10;
 //How far past the house's furthest corner the dome reaches, card permitting.
-const CLEARANCE   = 1.15;
-//The dome gives up this much of its radius to stay on the card. Past that the lift gives way, so a view too close
-//to hold the roof still shows a sun.
+const CLEARANCE   = 1.3;
+//The dome gives up this much of its radius to stay on the card, so a view too close to hold it still shows a sun.
 const MIN_SHRINK  = 0.4;
+//The part of the roof's height the dome keeps while it widens: the sun has to go around the house, but also over it.
+const LEAST_RISE  = 0.85;
 
 const SKY = Array.from({ length: 24 }, (_, i) => i * 15 * DEG).flatMap((azimuth) =>
     Array.from({ length: 10 }, (_, i) => i * 10 * DEG).map((altitude): Vec3 => [
         Math.cos(altitude) * Math.sin(azimuth), Math.cos(altitude) * Math.cos(azimuth), Math.sin(altitude),
     ]));
 
-function skyBounds(cam: SceneCamera, { scale, baseM }: SkyDome): Area
+function skyBounds(cam: SceneCamera, { scale, stretch }: SkyDome): Area
 {
     const radiusM = SUN_ARC_RADIUS_M * scale;
-    const points  = SKY.map(([e, n, u]) => cam.project3(radiusM * e, radiusM * n, baseM + radiusM * u));
+    const points  = SKY.map(([e, n, u]) => cam.project3(radiusM * e, radiusM * n, radiusM * stretch * u));
     const xs = points.map((p) => p.x);
     const ys = points.map((p) => p.y);
     return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) };
@@ -63,7 +65,7 @@ export function homeDome(cam: SceneCamera, scale: number, home: DomeHome, free: 
     const reachM = Math.max(...home.footprint.map(([e, n]) => Math.hypot(e, n)));
     const wanted = Math.max(scale, reachM * CLEARANCE / SUN_ARC_RADIUS_M);
     const least  = scale * MIN_SHRINK;
-    return onCard({ scale: least, baseM: home.height })
-        ? { scale: largest(least, wanted, (s) => onCard({ scale: s, baseM: home.height })), baseM: home.height }
-        : { scale: least, baseM: largest(0, home.height, (baseM) => onCard({ scale: least, baseM })) };
+    const raised = (s: number, riseM: number): SkyDome => ({ scale: s, stretch: 1 + riseM / (SUN_ARC_RADIUS_M * s) });
+    const widest = largest(least, wanted, (s) => onCard(raised(s, home.height * LEAST_RISE)));
+    return raised(widest, largest(0, home.height, (riseM) => onCard(raised(widest, riseM))));
 }

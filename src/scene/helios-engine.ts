@@ -14,6 +14,8 @@ import { resolveWeatherAtTime } from '../data/weather-resolve';
 import { clusterScaleRamp, clusterLift, pinnedCluster, steppedArcScale, type SceneChrome } from './hud-layout';
 import { homeDome, type SkyDome } from './home-model/dome';
 import { centredAnchor, fittedZoom, type Area } from './home-model/framing';
+import { isBehind } from './home-model/occlusion';
+import { eyePosition } from './home-model/paint';
 import { homeModelBuilding } from './home-model/home';
 import type { PlacedHomeModel } from './home-model/place';
 import { loadHomeModel } from './home-model/source';
@@ -437,8 +439,10 @@ export class HeliosEngine
         }
         const sun = getSunPosition(t, this.homeLat, this.homeLon);
         //The radius is the arc's own, restamped every call, so a resize can never leave the track off the arc.
-        const dome  = this._skyDome();
-        const curve = { ...this._curveInput, radiusM: SUN_ARC_RADIUS_M * dome.scale, baseM: dome.baseM };
+        const { scale, stretch } = this._skyDome();
+        //Over a home model the track lies at roof height: on the ground the curve would be drawn across the walls.
+        const baseM = this._homeFraming?.home.height ?? 0;
+        const curve = { ...this._curveInput, radiusM: SUN_ARC_RADIUS_M * scale, baseM, skyStretch: stretch };
         return renderDayCurve(this._renderer.camera, curve, sun);
     }
 
@@ -1936,7 +1940,7 @@ export class HeliosEngine
         this._arcScaleMemo = { w, h, zoom, scale };
         return scale;
     }
-    //The dome every celestial layer is drawn on: the card-fitted one, or one standing on the roof of a home model.
+    //The dome every celestial layer is drawn on: the card-fitted one, or one reaching over the roof of a home model.
     private _skyDome(): SkyDome
     {
         const scale   = this._sunArcScale();
@@ -1944,7 +1948,7 @@ export class HeliosEngine
         const framing = this._homeFraming;
         if (!cam || !framing)
         {
-            return { scale, baseM: 0 };
+            return { scale, stretch: 1 };
         }
         const { home, free, card } = framing;
         const key = [scale, home.height, cam.pxPerMetre, cam.tiltDeg, ...Object.values(free), ...Object.values(card)].join('|');
@@ -2012,11 +2016,12 @@ export class HeliosEngine
         cam.centreY  = anchor.y;
     }
 
-    //A raised dome changes size with the pitch, in steps the rounded key would turn into a sun beside its own arc.
+    //Around a home model the dome changes size with the pitch, in steps the rounded key would turn into a sun beside
+    //its own arc.
     private _domeScaleKey(): number
     {
-        const { scale, baseM } = this._skyDome();
-        return baseM > 0 ? scale : Math.round(scale * 100);
+        const { scale } = this._skyDome();
+        return this._homeFraming ? scale : Math.round(scale * 100);
     }
 
     //Public accessor so the card scales the sun disc + halo (and the moon's) with the arc radius (else the disc
@@ -2050,7 +2055,20 @@ export class HeliosEngine
 
     private _projectDomePoint(lon: number, lat: number, altitudeM: number): { x: number; y: number; depth: number } | null
     {
-        return this._projectScenePoint(lon, lat, altitudeM + this._skyDome().baseM);
+        return this._projectScenePoint(lon, lat, altitudeM > 0 ? altitudeM * this._skyDome().stretch : altitudeM);
+    }
+
+    //Whether a point of the dome is hidden by a detailed home. Never without one.
+    private _behindHome(lon: number, lat: number, altitudeM: number): boolean
+    {
+        if (!this._renderer || !this._homeFraming)
+        {
+            return false;
+        }
+        const east  = (lon - this.homeLon) * METRES_PER_DEGREE * Math.cos(this.homeLat * DEG);
+        const north = (lat - this.homeLat) * METRES_PER_DEGREE;
+        const up    = Math.max(0, altitudeM) * this._skyDome().stretch;
+        return isBehind(eyePosition(this._renderer.camera), [east, north, up], this._homeFraming.home.volumes);
     }
 
     //Screen-space layout of the solar arc, the sun's current position, and the incidence ray. Null until
@@ -2060,12 +2078,10 @@ export class HeliosEngine
     public projectSunScene(now: Date): {
         arc:      {
             x: number; y: number;
-            altitude: number; nearness: number; belowHorizon: boolean;
+            altitude: number; nearness: number; belowHorizon: boolean; behindHome: boolean;
         }[];
-        sun:      { x: number; y: number; irradiance: number; altitude: number; azimuth: number; nearness: number; belowHorizon: boolean };
+        sun:      { x: number; y: number; irradiance: number; altitude: number; azimuth: number; nearness: number; belowHorizon: boolean; behindHome: boolean };
         home:     { x: number; y: number };
-        //Centre of the dome the arc is drawn on: the home's ground point, or its roof under a home model.
-        centre:   { x: number; y: number };
         daylight: number;
         //Terrain-horizon ridge polyline (screen px), the relief silhouette under the sun path. Empty on flat
         //terrain or when the feature is off.
@@ -2162,7 +2178,7 @@ export class HeliosEngine
         //Per-frame: re-project the cached samples, recording depth to normalise into nearness below.
         interface RawArcPoint {
             x: number; y: number; depth: number;
-            altitude: number; belowHorizon: boolean;
+            altitude: number; belowHorizon: boolean; behindHome: boolean;
         }
         const raw: RawArcPoint[] = [];
         for (let i = 0; i < SUN_ARC_SAMPLES; i++)
@@ -2182,7 +2198,8 @@ export class HeliosEngine
                 y:            px.y,
                 depth:        px.depth,
                 altitude:     s.altitudeDeg,
-                belowHorizon: s.belowHorizon
+                belowHorizon: s.belowHorizon,
+                behindHome:   this._behindHome(s.lon, s.lat, s.altitudeM)
             });
         }
 
@@ -2241,7 +2258,8 @@ export class HeliosEngine
             y:            p.y,
             altitude:     p.altitude,
             nearness:     nearnessOf(p.depth),
-            belowHorizon: p.belowHorizon
+            belowHorizon: p.belowHorizon,
+            behindHome:   p.behindHome
         }));
 
         //Terrain-horizon ridge: the relief silhouette as a CLOSED ring around the home (full 360°, not just the
@@ -2336,10 +2354,10 @@ export class HeliosEngine
                 altitude:   sunNowAlt,
                 azimuth:    sunNowPos.azimuth,
                 nearness:   nearnessOf(sunScreen.depth),
-                belowHorizon: sunNowAlt <= this._horizonAt(sunNowPos.azimuth)
+                belowHorizon: sunNowAlt <= this._horizonAt(sunNowPos.azimuth),
+                behindHome:   sunNow3D !== null && this._behindHome(sunNow3D.lon, sunNow3D.lat, sunNow3D.altitudeM)
             },
             home:     { x: homeScreen.x, y: homeScreen.y },
-            centre:   this._projectDomePoint(this.homeLon, this.homeLat, 0) ?? homeScreen,
             daylight,
             ridge,
             sunrise,
@@ -2455,7 +2473,7 @@ export class HeliosEngine
     //of which the moon reads. Cosmetic only, so there is no home-anchored incidence ray either (see hud
     //scene-hud-controller: the moon carries no chip).
     public projectMoonScene(now: Date): {
-        arc:  { x: number; y: number; altitude: number; nearness: number; belowHorizon: boolean }[];
+        arc:  { x: number; y: number; altitude: number; nearness: number; belowHorizon: boolean; behindHome: boolean }[];
         moon: {
             x: number; y: number; altitude: number; azimuth: number; nearness: number;
             fraction: number; waxing: boolean;
@@ -2488,7 +2506,7 @@ export class HeliosEngine
             this._moonArcInputsCache = cache;
         }
 
-        interface RawArcPoint { x: number; y: number; depth: number; altitude: number; belowHorizon: boolean; }
+        interface RawArcPoint { x: number; y: number; depth: number; altitude: number; belowHorizon: boolean; behindHome: boolean; }
         const raw: RawArcPoint[] = [];
         for (let i = 0; i < SUN_ARC_SAMPLES; i++)
         {
@@ -2503,7 +2521,10 @@ export class HeliosEngine
                 continue;
             }
             //No terrain-horizon test for the moon (the profile only gates the sun): plain geometric altitude.
-            raw.push({ x: px.x, y: px.y, depth: px.depth, altitude: s.altitudeDeg, belowHorizon: s.altitudeDeg <= 0 });
+            raw.push({
+                x: px.x, y: px.y, depth: px.depth, altitude: s.altitudeDeg, belowHorizon: s.altitudeDeg <= 0,
+                behindHome: this._behindHome(s.lon, s.lat, s.altitudeM),
+            });
         }
 
         const moonNow3D = this._moonSpherePoint(now);
@@ -2538,7 +2559,8 @@ export class HeliosEngine
         const nearnessOf = (d: number) => (d - dMin) / dRange;
 
         const arc = raw.map(p => ({
-            x: p.x, y: p.y, altitude: p.altitude, nearness: nearnessOf(p.depth), belowHorizon: p.belowHorizon
+            x: p.x, y: p.y, altitude: p.altitude, nearness: nearnessOf(p.depth), belowHorizon: p.belowHorizon,
+            behindHome: p.behindHome
         }));
 
         return {

@@ -6,7 +6,9 @@ import { sceneChrome } from '../src/hud/scene-chrome';
 import { renderDayCurve, type DayCurveData } from '../src/scene/day-curve';
 import { HeliosEngine } from '../src/scene/helios-engine';
 import { parseHomeModel } from '../src/scene/home-model/format';
+import { getSunPosition } from '../src/core/time/sun';
 import { homeDome } from '../src/scene/home-model/dome';
+import { isBehind } from '../src/scene/home-model/occlusion';
 import { boundsOf, centredAnchor, fittedZoom, fullTurn, outermostPoints, type Area } from '../src/scene/home-model/framing';
 import { placeHomeModel } from '../src/scene/home-model/place';
 import { pinnedCluster, sunChipCentre } from '../src/scene/hud-layout';
@@ -99,7 +101,7 @@ describe('the sky dome of a home model', () =>
         return { cam, free, card: { left: 0, top: 0, right: size[0], bottom: size[1] } };
     };
 
-    it.each(SIZES)('stands on the roof and stays on a %i x %i card at every bearing', (...size) =>
+    it.each(SIZES)('rises from the ground and stays on a %i x %i card at every bearing', (...size) =>
     {
         const domes = BEARINGS.map((bearing) =>
         {
@@ -112,7 +114,7 @@ describe('the sky dome of a home model', () =>
                 const p = cam.project3(
                     radius * Math.cos(altitude * DEG) * Math.sin(azimuth),
                     radius * Math.cos(altitude * DEG) * Math.cos(azimuth),
-                    dome.baseM + radius * Math.sin(altitude * DEG),
+                    dome.stretch * radius * Math.sin(altitude * DEG),
                 );
                 const x = p.x - cam.centreX + anchor.x;
                 const y = p.y - cam.centreY + anchor.y;
@@ -120,8 +122,25 @@ describe('the sky dome of a home model', () =>
             }));
             return dome;
         });
-        expect(domes[0].baseM).toBe(HOUSE.height);
+        expect(domes[0].stretch).toBeGreaterThan(1);
         expect(new Set(domes.map((d) => d.scale.toFixed(6))).size).toBe(1);
+    });
+
+    it.each(SIZES)('never takes the sun through a wall on a %i x %i card, all year round', (...size) =>
+    {
+        const { cam, free, card } = fitted(size, 40);
+        const dome    = homeDome(cam, 0.2, HOUSE, free, card);
+        const radius  = SUN_ARC_RADIUS_M * dome.scale;
+        const inside  = Array.from({ length: 52 * 72 }, (_, i) => new Date(Date.UTC(2026, 0, 1 + Math.floor(i / 72) * 7, 0, (i % 72) * 20)))
+            .map((at) => getSunPosition(at, LATITUDE, 0))
+            .filter((sun) => sun.altitude > 0)
+            .map(({ altitude, azimuth }) => [
+                radius * Math.cos(altitude * DEG) * Math.sin(azimuth * DEG),
+                radius * Math.cos(altitude * DEG) * Math.cos(azimuth * DEG),
+                radius * dome.stretch * Math.sin(altitude * DEG),
+            ] as const)
+            .filter(([e, n, u]) => isBehind([e, n, u + 0.01], [e, n, u], HOUSE.volumes));
+        expect(inside).toEqual([]);
     });
 
     it('goes around the house when the card has the room', () =>
@@ -129,6 +148,27 @@ describe('the sky dome of a home model', () =>
         const size = [1200, 1200] as const;
         const dome = homeDome(camera(40, 2, size), 0.05, HOUSE, areaOf(...size), { left: 0, top: 0, right: 1200, bottom: 1200 });
         expect(SUN_ARC_RADIUS_M * dome.scale).toBeGreaterThan(Math.max(...HOUSE.footprint.map(([e, n]) => Math.hypot(e, n))));
+    });
+});
+
+describe('what a home model hides of the sky', () =>
+{
+    const block = [{ footprint: [[-5, -5], [5, -5], [5, 5], [-5, 5]] as [number, number][], height: 6 }];
+    const eye   = [0, -40, 30] as [number, number, number];
+
+    it('is what lies behind its walls, seen from the camera', () =>
+    {
+        expect(isBehind(eye, [0, 8, 0], block)).toBe(true);
+        expect(isBehind(eye, [0, 8, 14], block)).toBe(false);
+        expect(isBehind(eye, [0, -8, 0], block)).toBe(false);
+        expect(isBehind(eye, [12, 8, 0], block)).toBe(false);
+    });
+
+    it('leaves the space inside a corner free', () =>
+    {
+        const corner = [{ footprint: [[-5, -5], [5, -5], [5, 5], [3, 5], [3, -3], [-5, -3]] as [number, number][], height: 6 }];
+        expect(isBehind([-20, 2, 1], [0, 2, 1], corner)).toBe(false);
+        expect(isBehind([-20, 2, 1], [8, 2, 1], corner)).toBe(true);
     });
 });
 
@@ -187,7 +227,7 @@ describe('the chips around a home model', () =>
 
 describe('the day curve over a home model', () =>
 {
-    it('stands on the raised plane, and on the ground without one', () =>
+    it('stands on the raised plane and reaches up to the sun, and is on the ground without one', () =>
     {
         const cam   = camera(40, 2, [500, 464]);
         const curve = {
@@ -196,8 +236,9 @@ describe('the day curve over a home model', () =>
         } as DayCurveData;
         const sun   = { altitude: 30, azimuth: 180 };
         const flat  = JSON.stringify(renderDayCurve(cam, curve, sun));
-        expect(JSON.stringify(renderDayCurve(cam, { ...curve, baseM: 0 }, sun))).toBe(flat);
+        expect(JSON.stringify(renderDayCurve(cam, { ...curve, baseM: 0, skyStretch: 1 }, sun))).toBe(flat);
         expect(JSON.stringify(renderDayCurve(cam, { ...curve, baseM: 6 }, sun))).not.toBe(flat);
+        expect(JSON.stringify(renderDayCurve(cam, { ...curve, skyStretch: 1.8 }, sun))).not.toBe(flat);
     });
 });
 
@@ -236,12 +277,12 @@ describe('the sky drawn by the engine', () =>
         const up    = scene.arc.filter((p: any) => !p.belowHorizon);
         const cam   = eng._renderer.camera as SceneCamera;
         const roof  = cam.project3(0, 0, HOUSE.height).y;
-        expect(eng._skyDome().baseM).toBe(HOUSE.height);
+        expect(eng._skyDome().stretch).toBeGreaterThan(1);
         expect(scene.sun.y).toBeLessThan(roof);
         expect(up.every((p: any) => p.x > 0 && p.x < size[0] && p.y > 0 && p.y < size[1])).toBe(true);
     }));
 
-    it('moves everything on the dome together', () =>
+    it('lifts everything in the sky by its own height, and keeps sunrise and sunset on the ground', () =>
     {
         const eng    = engine(true, { 'scene-zoom': 4 });
         const when  = at('2026-06-21', '09:00');
@@ -250,13 +291,14 @@ describe('the sky drawn by the engine', () =>
         {
             const sun  = eng.projectSunScene(when);
             const moon = eng.projectMoonScene(when);
-            return [sun.sun, sun.arc[40], sun.sunrise, sun.sunset, sun.ridge[0], sun.centre, moon.moon, moon.arc[40]];
+            return [sun.sunrise, sun.sunset, sun.sun, sun.arc[40], sun.ridge[0], moon.arc.find((p: any) => p.altitude > 20)];
         };
         const raised = all();
         const dome   = eng._skyDome();
-        eng._skyDome  = () => ({ ...dome, baseM: 0 });
-        const lift   = HOUSE.height * BASE_PX * 4 * Math.sin(PITCH * DEG);
-        all().forEach((low, i) => expect((low.y - raised[i].y) / lift).toBeGreaterThan(0.8));
+        eng._skyDome  = () => ({ ...dome, stretch: 1 });
+        const lifts  = all().map((low, i) => low.y - raised[i].y);
+        expect(lifts.slice(0, 2)).toEqual([0, 0]);
+        expect(Math.min(...lifts.slice(2))).toBeGreaterThan(2);
     });
 
     it('reports when the sun is below the horizon', () =>
@@ -271,7 +313,7 @@ describe('the sky drawn by the engine', () =>
         const eng  = engine(false, { 'scene-zoom': 'fit' });
         const cam = eng._renderer.camera;
         expect([cam.centreX, cam.centreY, cam.zoom]).toEqual([148, 220, 1]);
-        expect(eng._skyDome()).toEqual({ scale: eng._sunArcScale(), baseM: 0 });
+        expect(eng._skyDome()).toEqual({ scale: eng._sunArcScale(), stretch: 1 });
         expect(eng.homeSceneBox()).toBeNull();
         expect(eng.projectHomeLabelLayout()).toMatchObject({ home: { x: 148, y: 192 }, pvLabel: { x: 148, y: 132 }, roof: null });
     });

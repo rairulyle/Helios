@@ -17,15 +17,16 @@ export interface SunArcSample
     altitude:   number;
     nearness:   number;
     belowHorizon: boolean;
+    //Hidden by a detailed home (home-model).
+    behindHome: boolean;
 }
 
 //Full sun-scene projection. sunrise/sunset are null when the selected day has none (polar regions).
 export interface SunScene
 {
     arc:      SunArcSample[];
-    sun:      { x: number; y: number; irradiance: number; altitude: number; azimuth: number; nearness: number; belowHorizon: boolean };
+    sun:      { x: number; y: number; irradiance: number; altitude: number; azimuth: number; nearness: number; belowHorizon: boolean; behindHome: boolean };
     home:     { x: number; y: number };
-    centre:   { x: number; y: number };
     daylight: number;
     ridge:    { x: number; y: number }[];
     sunrise:  { x: number; y: number; angleRad: number; time: Date } | null;
@@ -83,6 +84,7 @@ export interface ArcSegment
     color:        string;
     nearness:     number;
     belowHorizon: boolean;
+    behindHome:   boolean;
 }
 
 
@@ -176,7 +178,8 @@ function sunSceneEq(a: SunScene | null, b: SunScene | null): boolean
         || !nearlyEq(a.sun.azimuth, b.sun.azimuth)
         || !nearlyEq(a.sun.irradiance, b.sun.irradiance)
         || !nearlyEq(a.sun.nearness, b.sun.nearness)
-        || a.sun.belowHorizon !== b.sun.belowHorizon)
+        || a.sun.belowHorizon !== b.sun.belowHorizon
+        || a.sun.behindHome !== b.sun.behindHome)
     {
         return false;
     }
@@ -187,7 +190,7 @@ function sunSceneEq(a: SunScene | null, b: SunScene | null): boolean
     for (let i = 0; i < a.arc.length; i++)
     {
         const sa = a.arc[i]; const sb = b.arc[i];
-        if (sa.belowHorizon !== sb.belowHorizon)
+        if (sa.belowHorizon !== sb.belowHorizon || sa.behindHome !== sb.behindHome)
         {
             return false;
         }
@@ -461,7 +464,8 @@ export function buildArcSegments(
             //--warning-color amber the high arc takes.
             color:        arcColor(0.5 * (point.altitude + next.altitude), sunColor),
             nearness:     0.5 * (point.nearness + next.nearness),
-            belowHorizon: point.belowHorizon || next.belowHorizon
+            belowHorizon: point.belowHorizon || next.belowHorizon,
+            behindHome:   point.behindHome || next.behindHome
         });
     }
     return out;

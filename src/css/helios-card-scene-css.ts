@@ -685,6 +685,8 @@ export const heliosCardStyles = css`
     .solar-svg-front-near { z-index: 11; }
     .solar-svg-sun-far    { z-index: 5;  }
     .solar-svg-sun-near   { z-index: 12; }
+    /*  Behind a detailed home the sun stays as a hint: its disc is how you find where the light comes from. */
+    .solar-svg-sun-behind { opacity: calc(var(--solar-daylight, 1) * 0.35); }
     /*  Around a detailed home the sky reaches behind the chips pinned at the top, so none of it may cover them. */
     ha-card.has-home-model .solar-svg-front-near,
     ha-card.has-home-model .solar-svg-sun-near,

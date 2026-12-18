@@ -106,7 +106,7 @@ With a model, the card is framed around the house:
 
 - The house is centred in the space between the chips, whatever the zoom. `scene-zoom: fit` leaves a margin of about 8% around it, and keeps it the same size while you turn it.
 - The power chips stay at the top of the card, with a line down to the roof.
-- The sky (sun path, sun, moon, sunrise and sunset markers, horizon line, day curve) stands on the roof, at the `simplified` height, and reaches around the house as far as the card allows. It passes behind the chips.
+- The sun path runs from ground to ground around the house and over its roof, as wide as the card allows. It is drawn taller than a true half circle by the `simplified` height, so it clears the roof; directions, times and shadows stay exact. The moon follows the same sky. Both pass behind the chips, and behind the house where it is in the way.
 - The sun and its path are not drawn below the horizon.
 
 ### File format

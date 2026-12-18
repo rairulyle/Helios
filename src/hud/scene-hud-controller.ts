@@ -124,6 +124,7 @@ export class SceneHudController
                     color,
                     nearness:     0.5 * (p.nearness + n.nearness),
                     belowHorizon: p.belowHorizon || n.belowHorizon,
+                    behindHome:   p.behindHome || n.behindHome,
                 });
             }
             this._moonSegmentsCache = out;
@@ -664,6 +665,10 @@ export class SceneHudController
         //nearness midpoint.
         for (const s of arcSegments)
         {
+            if (s.behindHome)
+            {
+                continue;
+            }
             //Trim each segment to the card box. The segments are fresh this frame, so writing the
             //clipped endpoints back is safe; a segment that misses the card entirely is dropped.
             if (clipRect)
@@ -1127,7 +1132,7 @@ export class SceneHudController
 
                 ${showSun && sunDiscVisible && !(overModel && sunScene!.sun.belowHorizon) ? html`
                     <svg
-                        class="solar-svg solar-svg-sun ${sunScene!.sun.nearness >= 0.50 ? 'solar-svg-sun-near' : 'solar-svg-sun-far'}"
+                        class="solar-svg solar-svg-sun ${sunScene!.sun.nearness >= 0.50 ? 'solar-svg-sun-near' : 'solar-svg-sun-far'}${sunScene!.sun.behindHome ? ' solar-svg-sun-behind' : ''}"
                         style="--solar-daylight:${sunScene!.daylight}"
                     >
                         ${(() =>
@@ -1257,6 +1262,10 @@ export class SceneHudController
         const dotted: ArcSegment[] = [];
         for (const s of segs)
         {
+            if (s.behindHome)
+            {
+                continue;
+            }
             if (clipRect)
             {
                 const c = clipSegment([s.x1, s.y1], [s.x2, s.y2], clipRect);
@@ -1314,8 +1323,8 @@ export class SceneHudController
                 <!--  Sunrise / sunset markers: a sun-coloured glyph + local time just outside the arc at each
                       horizon crossing. Hidden by the show-sun-times option.  -->
                 ${showSun && sunScene && showSunTimes(cfg) ? html`
-                    ${this._renderSunCrossing(sunScene.sunrise, sunScene.centre, 'mdi:weather-sunset-up',   sunColor)}
-                    ${this._renderSunCrossing(sunScene.sunset,  sunScene.centre, 'mdi:weather-sunset-down', sunColor)}
+                    ${this._renderSunCrossing(sunScene.sunrise, sunScene.home, 'mdi:weather-sunset-up',   sunColor)}
+                    ${this._renderSunCrossing(sunScene.sunset,  sunScene.home, 'mdi:weather-sunset-down', sunColor)}
                 ` : nothing}
 
 
