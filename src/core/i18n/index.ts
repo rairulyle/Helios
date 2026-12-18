@@ -142,6 +142,7 @@ export interface Translations
         moonDisplayNight:            string;
         moonDisplayHidden:           string;
         sceneZoom:                   string;
+        sceneZoomFit:                string;
         sceneZoomHint:               string;
         homeModel:                   string;
         homeModelHint:               string;

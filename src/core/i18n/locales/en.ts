@@ -137,6 +137,7 @@ export const en: Translations = {
     moonDisplayNight: "Night",
     moonDisplayHidden: "Disabled",
     sceneZoom: "Scene zoom",
+    sceneZoomFit: "Fit the home model",
     sceneZoomHint: "Magnifies the map, buildings and shadows around your home: 1x is the default rendering, 1.5x to 8x make them larger on screen. The sun, the arcs and the chips keep their size.",
     homeModel: "Home model",
     homeModelHint: "Address of a JSON model of your house, such as /local/helios/house.json, drawn instead of the plain block. Leave it empty to keep the block.",

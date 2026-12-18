@@ -71,7 +71,7 @@ The visual editor exposes every option below. Direct YAML editing also works.
 | `show-timeline` | boolean | `true` | Show the bottom timeline band and its period selector. |
 | `show-detail-panel` | boolean | `true` | Allow a chip's detail panel to open on tap. |
 | `show-sun-times` | boolean | `true` | Show the sunrise / sunset markers on the sun arc. |
-| `scene-zoom` | `1` / `1.5` / `2` / `3` / `4` / `6` / `8` | `1` | Magnifies the basemap, buildings and shadows around the home (a scene-space zoom, not a map zoom): `1` is the default rendering, the others draw them larger on screen. The sun, its arcs, the moon and the chips keep their card-fitted size. The basemap is CSS-scaled, so at `2` it reads a little softer; from `3` up the ground near the home is painted finer to stay sharp. The close levels are made for a [home model](#home-model). |
+| `scene-zoom` | `1` / `1.5` / `2` / `3` / `4` / `6` / `8` / `fit` | `1` | Magnifies the basemap, buildings and shadows around the home (a scene-space zoom, not a map zoom): `1` is the default rendering, the others draw them larger on screen. The sun, its arcs, the moon and the chips keep their card-fitted size. The basemap is CSS-scaled, so at `2` it reads a little softer; from `3` up the ground near the home is painted finer to stay sharp. The close levels are made for a [home model](#home-model). `fit` picks the zoom that fills the card with it, and again whenever the card is resized; without a home model it is `1`. |
 
 ## Buildings + shadows
 
@@ -101,6 +101,13 @@ Draws a detailed model of your house, from a JSON file, in place of the plain bl
 > Files under `/local/` can be opened by anyone who can reach your Home Assistant, **without logging in**. Keep the model to what is visible from outside.
 
 The mapped building the model stands on is removed. Where the map traced a row of houses as one outline, only the model's own lot is cut out and the rest of the row stays. `building-cluster-radius` and the home colour have no effect on a model.
+
+With a model, the card is framed around the house:
+
+- The house is centred in the space between the chips, whatever the zoom. `scene-zoom: fit` leaves a margin of about 8% around it, and keeps it the same size while you turn it.
+- The power chips stay at the top of the card, with a line down to the roof.
+- The sky (sun path, sun, moon, sunrise and sunset markers, horizon line, day curve) stands on the roof, at the `simplified` height, and reaches around the house as far as the card allows. It passes behind the chips.
+- The sun and its path are not drawn below the horizon.
 
 ### File format
 

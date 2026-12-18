@@ -148,6 +148,7 @@ export const pt: Translations = {
     moonDisplayNight: "Noite",
     moonDisplayHidden: "Desativada",
     sceneZoom: "Zoom da cena",
+    sceneZoomFit: "Ajustar ao modelo da casa",
     sceneZoomHint: "Amplia o mapa, os edifícios e as sombras à volta da sua casa: 1x é a renderização predefinida, 1,5x–8x mostram-nos maiores. O sol, os arcos e os mostradores mantêm o tamanho.",
     homeModel: "Modelo da casa",
     homeModelHint: "Endereço de um modelo JSON da sua casa, por exemplo /local/helios/house.json, desenhado em vez do bloco simples. Deixe vazio para manter o bloco.",

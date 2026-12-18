@@ -148,6 +148,7 @@ export const et: Translations = {
     moonDisplayNight: "Öö",
     moonDisplayHidden: "Keelatud",
     sceneZoom: "Stseeni suum",
+    sceneZoomFit: "Sobita majamudeliga",
     sceneZoomHint: "Suurendab kaarti, hooneid ja varje teie kodu ümber: 1x on vaikekuva, 1,5x–8x näitavad neid suuremana. Päike, kaared ja sildid säilitavad oma suuruse.",
     homeModel: "Maja mudel",
     homeModelHint: "Teie maja JSON-mudeli aadress, näiteks /local/helios/house.json, mis joonistatakse lihtsa ploki asemel. Ploki säilitamiseks jätke tühjaks.",

@@ -148,6 +148,7 @@ export const nl: Translations = {
     moonDisplayNight: "Nacht",
     moonDisplayHidden: "Uitgeschakeld",
     sceneZoom: "Scènezoom",
+    sceneZoomFit: "Aanpassen aan huismodel",
     sceneZoomHint: "Vergroot de kaart, gebouwen en schaduwen rond uw huis: 1x is de standaardweergave, 1,5x–8x tonen ze groter. De zon, de bogen en de chips behouden hun grootte.",
     homeModel: "Huismodel",
     homeModelHint: "Adres van een JSON-model van uw huis, bijvoorbeeld /local/helios/house.json, dat in plaats van het eenvoudige blok wordt getekend. Laat leeg om het blok te behouden.",

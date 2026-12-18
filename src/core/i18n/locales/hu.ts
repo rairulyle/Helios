@@ -148,6 +148,7 @@ export const hu: Translations = {
     moonDisplayNight: "Éjszaka",
     moonDisplayHidden: "Kikapcsolva",
     sceneZoom: "Jelenet nagyítása",
+    sceneZoomFit: "Igazítás a házmodellhez",
     sceneZoomHint: "Felnagyítja a térképet, az épületeket és az árnyékokat az otthona körül: az 1x az alapértelmezett megjelenítés, az 1,5x–8x nagyobbnak mutatja őket. A nap, az ívek és a címkék megtartják a méretüket.",
     homeModel: "Házmodell",
     homeModelHint: "Az otthona JSON-modelljének címe, például /local/helios/house.json, amely az egyszerű tömb helyett jelenik meg. Hagyja üresen a tömb megtartásához.",

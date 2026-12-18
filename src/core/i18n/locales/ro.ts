@@ -148,6 +148,7 @@ export const ro: Translations = {
     moonDisplayNight: "Noapte",
     moonDisplayHidden: "Dezactivat",
     sceneZoom: "Zoom scenă",
+    sceneZoomFit: "Potrivește la modelul casei",
     sceneZoomHint: "Mărește harta, clădirile și umbrele din jurul casei: 1x este redarea implicită, 1,5x–8x le afișează mai mari. Soarele, arcele și etichetele își păstrează dimensiunea.",
     homeModel: "Modelul casei",
     homeModelHint: "Adresa unui model JSON al casei, de exemplu /local/helios/house.json, desenat în locul blocului simplu. Lăsați gol pentru a păstra blocul.",

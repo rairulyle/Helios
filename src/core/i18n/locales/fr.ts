@@ -147,6 +147,7 @@ export const fr: Translations = {
     moonDisplayNight: "Nuit",
     moonDisplayHidden: "Désactivée",
     sceneZoom: "Zoom de la scène",
+    sceneZoomFit: "Ajuster au modèle de maison",
     sceneZoomHint: "Agrandit la carte, les bâtiments et les ombres autour de votre domicile : 1x est le rendu par défaut, 1,5x–8x les affichent plus gros à l'écran. Le soleil, les arcs et les badges gardent leur taille.",
     homeModel: "Modèle de la maison",
     homeModelHint: "Adresse d'un modèle JSON de votre maison, par exemple /local/helios/house.json, dessiné à la place du bloc simple. Laissez vide pour garder le bloc.",

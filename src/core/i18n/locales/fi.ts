@@ -148,6 +148,7 @@ export const fi: Translations = {
     moonDisplayNight: "Yö",
     moonDisplayHidden: "Pois käytöstä",
     sceneZoom: "Näkymän zoomaus",
+    sceneZoomFit: "Sovita talomalliin",
     sceneZoomHint: "Suurentaa karttaa, rakennuksia ja varjoja kotisi ympärillä: 1x on oletusnäkymä, 1,5x–8x näyttävät ne suurempina. Aurinko, kaaret ja merkit säilyttävät kokonsa.",
     homeModel: "Talon malli",
     homeModelHint: "Talosi JSON-mallin osoite, esimerkiksi /local/helios/house.json. Malli piirretään yksinkertaisen lohkon tilalle. Jätä tyhjäksi, jos haluat säilyttää lohkon.",

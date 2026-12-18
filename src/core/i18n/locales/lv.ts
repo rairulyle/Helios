@@ -148,6 +148,7 @@ export const lv: Translations = {
     moonDisplayNight: "Nakts",
     moonDisplayHidden: "Atspējots",
     sceneZoom: "Ainas tālummaiņa",
+    sceneZoomFit: "Pielāgot mājas modelim",
     sceneZoomHint: "Palielina karti, ēkas un ēnas ap jūsu māju: 1x ir noklusējuma attēlojums, 1,5x–8x tos rāda lielākus. Saule, loki un zīmes saglabā savu izmēru.",
     homeModel: "Mājas modelis",
     homeModelHint: "Jūsu mājas JSON modeļa adrese, piemēram, /local/helios/house.json; to zīmē vienkāršā bloka vietā. Atstājiet tukšu, lai saglabātu bloku.",

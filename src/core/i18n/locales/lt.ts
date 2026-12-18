@@ -148,6 +148,7 @@ export const lt: Translations = {
     moonDisplayNight: "Naktis",
     moonDisplayHidden: "Išjungta",
     sceneZoom: "Scenos mastelis",
+    sceneZoomFit: "Pritaikyti prie namo modelio",
     sceneZoomHint: "Padidina žemėlapį, pastatus ir šešėlius aplink jūsų namus: 1x yra numatytasis vaizdas, 1,5x–8x rodo juos didesnius. Saulė, lankai ir žymos išlaiko savo dydį.",
     homeModel: "Namo modelis",
     homeModelHint: "Jūsų namo JSON modelio adresas, pavyzdžiui, /local/helios/house.json; jis piešiamas vietoj paprasto bloko. Palikite tuščią, jei norite išlaikyti bloką.",

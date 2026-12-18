@@ -148,6 +148,7 @@ export const isLocale: Translations = {
     moonDisplayNight: "Nótt",
     moonDisplayHidden: "Óvirkt",
     sceneZoom: "Aðdráttur sviðs",
+    sceneZoomFit: "Laga að húslíkaninu",
     sceneZoomHint: "Stækkar kortið, byggingar og skugga í kringum heimilið: 1x er sjálfgefin birting, 1,5x–8x sýna þau stærri. Sólin, bogarnir og merkin halda stærð sinni.",
     homeModel: "Líkan af húsinu",
     homeModelHint: "Slóð á JSON-líkan af húsinu þínu, til dæmis /local/helios/house.json, sem er teiknað í stað einfalda kubbsins. Skildu eftir autt til að halda kubbnum.",

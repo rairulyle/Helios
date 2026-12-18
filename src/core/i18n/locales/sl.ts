@@ -148,6 +148,7 @@ export const sl: Translations = {
     moonDisplayNight: "Noč",
     moonDisplayHidden: "Onemogočeno",
     sceneZoom: "Povečava prizora",
+    sceneZoomFit: "Prilagodi modelu hiše",
     sceneZoomHint: "Poveča zemljevid, stavbe in sence okoli vašega doma: 1x je privzeti prikaz, 1,5x–8x jih prikažeta večje. Sonce, loki in ploščice ohranijo svojo velikost.",
     homeModel: "Model hiše",
     homeModelHint: "Naslov modela JSON vaše hiše, na primer /local/helios/house.json, ki se nariše namesto preprostega bloka. Pustite prazno, če želite ohraniti blok.",

@@ -148,6 +148,7 @@ export const nb: Translations = {
     moonDisplayNight: "Natt",
     moonDisplayHidden: "Deaktivert",
     sceneZoom: "Scenezoom",
+    sceneZoomFit: "Tilpass til husmodellen",
     sceneZoomHint: "Forstørrer kartet, bygningene og skyggene rundt hjemmet ditt: 1x er standardvisningen, 1,5x–8x viser dem større. Solen, buene og brikkene beholder størrelsen.",
     homeModel: "Husmodell",
     homeModelHint: "Adressen til en JSON-modell av huset ditt, for eksempel /local/helios/house.json, som tegnes i stedet for den enkle blokken. La feltet stå tomt for å beholde blokken.",

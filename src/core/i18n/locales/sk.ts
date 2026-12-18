@@ -148,6 +148,7 @@ export const sk: Translations = {
     moonDisplayNight: "Noc",
     moonDisplayHidden: "Vypnuté",
     sceneZoom: "Priblíženie scény",
+    sceneZoomFit: "Prispôsobiť modelu domu",
     sceneZoomHint: "Zväčší mapu, budovy a tiene okolo vášho domova: 1x je predvolené vykreslenie, 1,5x–8x ich zobrazia väčšie. Slnko, oblúky a štítky si zachovajú veľkosť.",
     homeModel: "Model domu",
     homeModelHint: "Adresa modelu vášho domu vo formáte JSON, napríklad /local/helios/house.json, ktorý sa vykreslí namiesto jednoduchého bloku. Ponechajte prázdne, ak chcete blok zachovať.",

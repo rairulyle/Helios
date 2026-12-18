@@ -1359,7 +1359,8 @@ export class HeliosCardEditor extends LitElement
             { value: '3',   label: '3x' },
             { value: '4',   label: '4x' },
             { value: '6',   label: '6x' },
-            { value: '8',   label: '8x' }], '1',
+            { value: '8',   label: '8x' },
+            ...(c['home-model'] || c['scene-zoom'] === 'fit' ? [{ value: 'fit', label: t.editor.sceneZoomFit }] : [])], '1',
         t.editor.sceneZoomHint)}
                 ${this._renderHomeModel(t)}
                 ${this._renderToggle('weather-enabled', t.editor.weatherEnabled, t.editor.weatherEnabledHint, undefined, undefined, true)}
