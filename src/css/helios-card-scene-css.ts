@@ -685,6 +685,11 @@ export const heliosCardStyles = css`
     .solar-svg-front-near { z-index: 11; }
     .solar-svg-sun-far    { z-index: 5;  }
     .solar-svg-sun-near   { z-index: 12; }
+    /*  Around a detailed home the sky reaches behind the chips pinned at the top, so none of it may cover them. */
+    ha-card.has-home-model .solar-svg-front-near,
+    ha-card.has-home-model .solar-svg-sun-near,
+    ha-card.has-home-model .moon-svg             { z-index: 5; }
+    ha-card.has-home-model .helios-day-curve-svg { z-index: 7; }
     /*  Moon layer: arc + crescent disc together, always over every sun layer (z 13 > sun near-disc z 12) since the
         moon is the nearer body. That also puts it over the chips (z 8) and home pill (z 9), the same trade the sun's
         own near disc already makes; the disc is small and carries no data, so nothing it can cover is a reading.

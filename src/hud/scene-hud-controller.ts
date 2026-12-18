@@ -13,6 +13,7 @@ import { currentPvRate, pvRateAtTime, pvNormalizeToWatts, formatPvValue, resolve
 import { batterySampleAtTime, formatBatteryPower, resolveBatteryEntities } from '../data/sources/battery';
 import { buildArcSegments, flowDuration, type LabelLayout, type ArcSegment, type SunScene, type MoonScene } from './hud';
 import { nudgeToHomePill } from './hud-geometry';
+import { sunChipCentre } from '../scene/hud-layout';
 import { clipSegment, clipPolygon, cardClipRect, pointOutside, pointsAttr, type ClipRect } from '../core/render-kit/geometry';
 import { formatGridValue } from '../data/sources/grid';
 import { activeGroups, groupLivePowerW, groupPowerWAt } from '../data/sources/device-consumption';
@@ -231,8 +232,12 @@ export class SceneHudController
         const dx   = cross.x - home.x;
         const dy   = cross.y - home.y;
         const dist = Math.hypot(dx, dy) || 1;
-        const lx   = cross.x + (dx / dist) * 22;
-        const ly   = cross.y + (dy / dist) * 22;
+        const box  = this.host._engine?.homeSceneBox() ?? null;
+        const within = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
+        const ox   = cross.x + (dx / dist) * 22;
+        const oy   = cross.y + (dy / dist) * 22;
+        const lx   = box ? within(ox, box.left + 28, box.right - 28) : ox;
+        const ly   = box ? within(oy, box.top + 18, box.bottom - 18) : oy;
         const t    = formatHaTime(this.host.hass, cross.time);
         return html`
             <div
@@ -714,6 +719,18 @@ export class SceneHudController
         const sunChipIconFallback = chipMode === 'position'
             ? 'mdi:white-balance-sunny'
             : (this.host._cloudCover >= 0 ? cloudCoverIcon(this.host._cloudCover) : 'mdi:white-balance-sunny');
+        //Over a detailed home the sun passes behind the chips, so its own chip keeps off them.
+        const homeBox   = this.host._engine?.homeSceneBox() ?? null;
+        const overModel = homeBox !== null;
+        const sunChip   = showSunLabel && homeBox && layout
+            ? sunChipCentre(sunScene!.sun, [
+                layout.home,
+                ...(showPvLabel ? [layout.pvLabel] : []),
+                ...(showBatteryChip ? [layout.batteryLabel] : []),
+                ...(showChipGrid ? [layout.gridLabel] : []),
+                ...groupChips.map((g) => g.anchor),
+            ], homeBox)
+            : null;
         //Solar-ray dash-flow duration, same scale as the PV leader so both streams pulse coherently;
         //saturates at 1000 W/m². The ray spans the whole card, so its saturated pace is a touch slower than
         //the PV leader (0.8 s) to stay readable at peak irradiance.
@@ -721,8 +738,8 @@ export class SceneHudController
 
         //Solar-ray target: anchor the ray to the nearest point of the PV chip outline so a sun below the chip
         //doesn't draw the ray through the chip body.
-        let sunRayTargetX = sunScene?.home.x ?? 0;
-        let sunRayTargetY = sunScene?.home.y ?? 0;
+        let sunRayTargetX = layout?.roof?.x ?? sunScene?.home.x ?? 0;
+        let sunRayTargetY = layout?.roof?.y ?? sunScene?.home.y ?? 0;
         //Anchor the ray to the nearest point of the PV chip's stadium outline (centred at pvLabel, straight
         //middle + two end-caps of radius PV_HALF_HEIGHT_PX) so it glides along the outline as the sun arcs.
         //Only when the chip is actually shown: scrubbing into the future hides it, so the ray falls back to the
@@ -786,7 +803,7 @@ export class SceneHudController
                 <!--  Solar arc, BACK pass: only the dotted below-horizon segments (the sun's path under the
                       celestial sphere), so the home + chips read in front of the night half of the loop.
                       Above-horizon segments, ray, disc and W/m² readout are in the FRONT pass below.  -->
-                ${showSun && arcSegmentsBack.length > 0 ? html`
+                ${showSun && !overModel && arcSegmentsBack.length > 0 ? html`
                     <svg
                         class="solar-svg solar-svg-back"
                         style="--solar-daylight:${sunScene!.daylight}"
@@ -1108,7 +1125,7 @@ export class SceneHudController
                     </svg>
                 ` : nothing}
 
-                ${showSun && sunDiscVisible ? html`
+                ${showSun && sunDiscVisible && !(overModel && sunScene!.sun.belowHorizon) ? html`
                     <svg
                         class="solar-svg solar-svg-sun ${sunScene!.sun.nearness >= 0.50 ? 'solar-svg-sun-near' : 'solar-svg-sun-far'}"
                         style="--solar-daylight:${sunScene!.daylight}"
@@ -1283,7 +1300,7 @@ export class SceneHudController
                 ${showSunLabel ? html`
                     <div
                         class="solar-pct-label ${interactive && this.host._chartTarget === 'irradiance' ? 'is-chart-active' : ''} ${curveOn && active === 'irradiance' ? 'is-curve-on' : ''}"
-                        style="transform:translate(${sunScene!.sun.x}px,${sunScene!.sun.y - 22}px) translate(-50%,-100%); --solar-color:${irradChipColor}"
+                        style="transform:${sunChip ? `translate(${sunChip.x}px,${sunChip.y}px) translate(-50%,-50%)` : `translate(${sunScene!.sun.x}px,${sunScene!.sun.y - 22}px) translate(-50%,-100%)`}; --solar-color:${irradChipColor}"
                         role=${interactive ? 'button' : nothing}
                         tabindex=${interactive ? '0' : nothing}
                         data-target="irradiance"
@@ -1297,11 +1314,19 @@ export class SceneHudController
                 <!--  Sunrise / sunset markers: a sun-coloured glyph + local time just outside the arc at each
                       horizon crossing. Hidden by the show-sun-times option.  -->
                 ${showSun && sunScene && showSunTimes(cfg) ? html`
-                    ${this._renderSunCrossing(sunScene.sunrise, sunScene.home, 'mdi:weather-sunset-up',   sunColor)}
-                    ${this._renderSunCrossing(sunScene.sunset,  sunScene.home, 'mdi:weather-sunset-down', sunColor)}
+                    ${this._renderSunCrossing(sunScene.sunrise, sunScene.centre, 'mdi:weather-sunset-up',   sunColor)}
+                    ${this._renderSunCrossing(sunScene.sunset,  sunScene.centre, 'mdi:weather-sunset-down', sunColor)}
                 ` : nothing}
 
 
+
+                ${hasHomeCoords && layout?.roof && showHomeElement && layout.roof.y > layout.home.y + HOME_PILL_HALF_HEIGHT_PX ? html`
+                    <svg class="group-leader-svg">
+                        <line class="group-leader-line" style="stroke:${chipSlotColor(this.host, cfg, 'home')}"
+                            x1=${layout.home.x} y1=${layout.home.y + HOME_PILL_HALF_HEIGHT_PX} x2=${layout.roof.x} y2=${layout.roof.y}></line>
+                        <circle r="3" style="fill:${chipSlotColor(this.host, cfg, 'home')}" cx=${layout.roof.x} cy=${layout.roof.y}></circle>
+                    </svg>
+                ` : nothing}
 
                 <!--  Home hub: the node the chip cluster orbits, at the projected home centre with no drop-leader
                       so every chip leader docks straight against it. Shown as the home pill (glyph + live

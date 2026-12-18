@@ -4,6 +4,7 @@ import {
     buildBsp, clipDetails, convexPieces, planeOf, planeSide,
     type BspNode, type ModelDetail, type ModelFace, type Plane, type Vec3,
 } from './bsp';
+import { modelExtent } from './framing';
 import { assertConvex, assertFlat, type Detail, type Direction, type Extrusion, type HomeModel, type Material, type Rect, type Volume } from './format';
 
 export interface Placement
@@ -27,6 +28,8 @@ export interface PlacedHomeModel
     footprint: Point[];
     height:    number;
     volumes:   Volume[];
+    //The corners its outline on screen can touch, whatever the camera's pose.
+    extent:    Vec3[];
 }
 
 interface RawFace
@@ -232,12 +235,14 @@ export function placeHomeModel(model: HomeModel, at: Placement): PlacedHomeModel
         };
     });
 
+    const bsp = buildBsp(faces);
     const toFootprint = (ring: Point[]): Point[] => ring.map(([x, y]) => toMap(x, y));
     return {
-        bsp:       buildBsp(faces),
+        bsp,
         paints:    table,
         footprint: toFootprint(model.simplified.footprint),
         height:    model.simplified.height,
         volumes:   model.simplified.volumes.map((v) => ({ footprint: toFootprint(v.footprint), height: v.height })),
+        extent:    modelExtent(bsp),
     };
 }

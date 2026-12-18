@@ -109,6 +109,9 @@ import { SceneHudController } from './hud/scene-hud-controller';
 const _cacheIdRegistry = new Map<string, HeliosCard[]>();
 
 
+//What can add, remove or wrap a chip around the scene.
+const CHROME_STATES = ['config', '_energyDefaults', '_timeRange', '_temperature', '_humidity', '_costRate'];
+
 //Main card
 
 
@@ -1432,6 +1435,11 @@ export class HeliosCard extends LitElement
             refreshHud(this);
         }
 
+        if (CHROME_STATES.some((key) => _changedProperties.has(key)))
+        {
+            this._engine?.reframe();
+        }
+
         //Lazy Energy WS subscribe: HA can attach hass after connectedCallback, where the connect-time call
         //bailed without callWS. The helper is idempotent (checks _energyPrefsUnsub), so re-calling is safe.
         if (this.hass && !this._energyPrefsUnsub)
@@ -1664,6 +1672,7 @@ export class HeliosCard extends LitElement
             cardThemeClass,
             cameraLocked      ? 'camera-locked'  : '',
             this.preview      ? 'helios-edit'    : '',
+            this._engine?.homeSceneBox() ? 'has-home-model' : '',
         ].filter(Boolean).join(' ');
         //Selected-chip accent for the timeline + period-selector top borders (always), plus the detail-panel
         //accent (same colour) only when the panel is open.

@@ -129,7 +129,7 @@ export interface HeliosConfig
     'horizon-line-color'?:      unknown;
     //Moon arc + crescent disc: 'always' | 'night' (only while the sun is down) | 'hidden'. Cosmetic, no chip.
     'moon-display'?:            unknown;
-    //Scene magnification, one of SCENE_ZOOM_LEVELS (1 = as-is). See sceneZoom().
+    //Scene magnification, one of SCENE_ZOOM_LEVELS (1 = as-is) or 'fit'. See sceneZoom() and sceneZoomFits().
     'scene-zoom'?:              unknown;
     //Detailed home drawn from a JSON file instead of the mapped block, and its alignment. See homeModelSource().
     'home-model'?:              unknown;
@@ -380,6 +380,13 @@ export function sceneZoom(config: HeliosConfig | undefined): SceneZoom
     const raw = config?.['scene-zoom'];
     const n = typeof raw === 'number' ? raw : typeof raw === 'string' ? Number(raw) : NaN;
     return (SCENE_ZOOM_LEVELS as readonly number[]).includes(n) ? (n as SceneZoom) : DEFAULT_SCENE_ZOOM;
+}
+
+//`scene-zoom: fit`: the engine picks the zoom that fills the card with the detailed home (home-model). sceneZoom()
+//reads it as 1, which is what it means without one.
+export function sceneZoomFits(config: HeliosConfig | undefined): boolean
+{
+    return config?.['scene-zoom'] === 'fit';
 }
 
 const HOME_MODEL_MAX_OFFSET_M = 200;

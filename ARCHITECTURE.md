@@ -239,6 +239,16 @@ eye, far to near, and draws every face followed by its own details. To the rest 
 scene it is one block: `paintOrder()` places it by its simplified footprint, and
 `renderShadows()` casts its simplified volumes.
 
+`framing.ts` aims the camera at the model. Before each frame the renderer calls
+`onFrameCamera`, and the engine moves the camera's screen anchor so that the model's
+on-screen bounds sit in the middle of the area left by the chips (`hud/scene-chrome.ts`
+reports them, `pinnedCluster()` places the power chips). Ground, buildings and overlays
+share that anchor, so they move together. `scene-zoom: fit` takes the largest zoom at
+which the bounds fit at every bearing of a full turn, at the pitch the card opened on.
+`dome.ts` sizes the sky dome on the same full turn and stands it on the roof; every
+celestial layer goes through `_skyDome()`, which without a model is the card-fitted dome
+on the ground.
+
 ### Sun + shadows, `core/time/sun.ts`, `scene/sun-arc.ts`
 
 `core/time/sun.ts` computes the solar position (altitude / azimuth) and the

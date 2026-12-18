@@ -11,8 +11,11 @@ import type { Point } from '../core/render-kit/geometry';
 import type { ArrayScene } from '../hud/hud';
 import { defaultGroundPalette, GROUND_LAYER_KEYS, type GroundStyle, type GroundLayerKey } from './ground-render';
 import { resolveWeatherAtTime } from '../data/weather-resolve';
-import { clusterScaleRamp, clusterLift, steppedArcScale } from './hud-layout';
+import { clusterScaleRamp, clusterLift, pinnedCluster, steppedArcScale, type SceneChrome } from './hud-layout';
+import { homeDome, type SkyDome } from './home-model/dome';
+import { centredAnchor, fittedZoom, type Area } from './home-model/framing';
 import { homeModelBuilding } from './home-model/home';
+import type { PlacedHomeModel } from './home-model/place';
 import { loadHomeModel } from './home-model/source';
 import { clearHomeLot } from './home-model/surroundings';
 import { sunSpherePoint, moonSpherePoint, daylightRamp, horizonSpherePoint } from './sun-arc';
@@ -31,6 +34,7 @@ import
     displayRadiusM,
     homeModelSource,
     sceneZoom,
+    sceneZoomFits,
     DEFAULT_BUILDING_OPACITY,
     DEFAULT_BUILDING_CLUSTER_RADIUS_M,
     DEFAULT_SHADOW_OPACITY,
@@ -69,6 +73,8 @@ const WEATHER_REFRESH_INTERVAL_MS = 600_000;
 const HORIZON_INITIAL_DELAY_MS = 2500;
 const HORIZON_RETRY_DELAY_MS   = 60_000;
 const HORIZON_MAX_RETRIES      = 3;
+//Vertical gap between the chip cluster's top row and its home pill, before the kiosk scale.
+const CHIP_STACK_GAP_BASE_PX = 60;
 
 
 function sharedBuildingsCacheGet(key: string): RawBuilding[] | null
@@ -272,6 +278,8 @@ export class HeliosEngine
 
     //Map transform changed: card recomputes screen-space projections (arc, chips, leaders) from this hook.
     public onMapTransform?:  () => void;
+    //What the card shows around the scene, asked for on every frame when a home model is loaded.
+    public chrome?: () => SceneChrome;
     //The Helios-Forecast lines to mark in the scene, read on every projection pass (the host owns the fetch).
     public arrayLines: () => readonly ArrayLine[] = () => [];
 
@@ -429,7 +437,8 @@ export class HeliosEngine
         }
         const sun = getSunPosition(t, this.homeLat, this.homeLon);
         //The radius is the arc's own, restamped every call, so a resize can never leave the track off the arc.
-        const curve = { ...this._curveInput, radiusM: SUN_ARC_RADIUS_M * this._sunArcScale() };
+        const dome  = this._skyDome();
+        const curve = { ...this._curveInput, radiusM: SUN_ARC_RADIUS_M * dome.scale, baseM: dome.baseM };
         return renderDayCurve(this._renderer.camera, curve, sun);
     }
 
@@ -590,6 +599,13 @@ export class HeliosEngine
     //Per-(canvas, zoom) memo for _sunArcScale so the 8-direction projection probe runs once per size/zoom
     //change, not per arc sample per frame. Bearing/pitch invariant, so auto-rotation never refreshes it.
     private _arcScaleMemo?: { w: number; h: number; zoom: number; scale: number };
+    private _domeMemo?: { key: string; home: PlacedHomeModel; dome: SkyDome };
+    private _fitMemo?: { key: string; home: PlacedHomeModel; zoom: number };
+    //How the scene is framed around a home model on the current frame; null without one.
+    private _homeFraming: { home: PlacedHomeModel; free: Area; card: Area; clusterY: number } | null = null;
+    //The pitch the card opened on, which `scene-zoom: fit` is worked out for: tilting the scene by hand must not
+    //resize the house.
+    private _restPitch?: number;
     //Memo for getTimelineSeries, keyed on the object references it actually reads: the hourly forecast, the
     //irradiance-sensor samples and the temperature/humidity override samples. Every scrub tick calls this via
     //onWeatherUpdate/setSelectedTime, but those references only change on a real fetch/override update (the
@@ -653,6 +669,8 @@ export class HeliosEngine
         this._renderer.setCameraPitch(this._initialPitch());
         this._renderer.setZoom(sceneZoom(this.cfg));
         this._resolvePalette();
+
+        this._renderer.onFrameCamera = () => this._frameHomeModel();
 
         //Re-project the card's HUD (arc, chips, leaders) on every renderer paint so the overlays stay glued
         //to the rotating basemap. The renderer fires onAfterDraw after each frame's paint.
@@ -1755,6 +1773,8 @@ export class HeliosEngine
         //the actual chips dynamically by how many groups are active (see SceneHudController.render).
         groupLabels:  { x: number; y: number }[];
         home:         { x: number; y: number };
+        //Where the cluster's line meets the roof of a home model; null without one.
+        roof:         { x: number; y: number } | null;
     } | null
     {
         if (!this._renderer)
@@ -1762,11 +1782,13 @@ export class HeliosEngine
             return null;
         }
 
-        const home = this._projectScenePoint(this.homeLon, this.homeLat, 0);
-        if (!home)
+        const framing = this._homeFraming;
+        const ground  = this._projectScenePoint(this.homeLon, this.homeLat, 0);
+        if (!ground)
         {
             return null;
         }
+        const home = framing ? { ...ground, x: (framing.card.left + framing.card.right) / 2 } : ground;
 
         //Chip cluster, organised into columns: PV anchored above the home, battery (SoC/Power) stacked on
         //the right, the grid chip on the left, so "what's in" and "what's stored/consumed" split.
@@ -1779,13 +1801,13 @@ export class HeliosEngine
         //Side chips sit this far off the home's x (a touch wide so they don't crowd the home pill/leaders).
         const CHIP_SIDE_X_OFFSET_PX = 84 * scale;
         //Vertical gap between the top and bottom chip rows; 60 leaves room for the L-leaders' fillet.
-        const CHIP_STACK_GAP_PX     = 60 * scale;
+        const CHIP_STACK_GAP_PX     = CHIP_STACK_GAP_BASE_PX * scale;
 
         //The cluster centres on the home pill (the chips' orbit hub), lifted modestly off the ground point
         //so it sits over the building body; liftScale lets a kiosk canvas breathe.
         //Lifted with the scene zoom too: the home prism grows with the zoom, so the pill keeps clearing its roof.
         const CLUSTER_LIFT_PX = clusterLift(this._renderer.camera.zoom, liftScale, home.y, CHIP_STACK_GAP_PX);
-        const clusterY = home.y - CLUSTER_LIFT_PX;
+        const clusterY = framing ? framing.clusterY : home.y - CLUSTER_LIFT_PX;
         const pvX = home.x;
         //PV sits at exactly twice the home->battery vertical gap (battery is at CHIP_STACK_GAP_PX / 2 above the
         //home hub), so the PV->battery and battery->home leaders span proportional heights and their 90-degree
@@ -1814,7 +1836,15 @@ export class HeliosEngine
                 { x: batteryXRight, y: groupRow2Y },  //slot 3: bottom-right
             ],
             home:         { x: home.x,        y: clusterY },
+            roof:         framing ? { x: home.x, y: this._roofCentreY(framing.home) } : null,
         };
+    }
+
+    private _roofCentreY(home: PlacedHomeModel): number
+    {
+        const ring = home.footprint;
+        const mid  = (axis: 0 | 1): number => ring.reduce((sum, p) => sum + p[axis], 0) / ring.length;
+        return this._renderer!.camera.project3(mid(0), mid(1), home.height * this._renderer!.homeHeightScale).y;
     }
 
     //Cached container CSS dimensions, fed by the ResizeObserver. Drives _heliosScale()/_sunArcScale() and
@@ -1906,6 +1936,89 @@ export class HeliosEngine
         this._arcScaleMemo = { w, h, zoom, scale };
         return scale;
     }
+    //The dome every celestial layer is drawn on: the card-fitted one, or one standing on the roof of a home model.
+    private _skyDome(): SkyDome
+    {
+        const scale   = this._sunArcScale();
+        const cam     = this._renderer?.camera;
+        const framing = this._homeFraming;
+        if (!cam || !framing)
+        {
+            return { scale, baseM: 0 };
+        }
+        const { home, free, card } = framing;
+        const key = [scale, home.height, cam.pxPerMetre, cam.tiltDeg, ...Object.values(free), ...Object.values(card)].join('|');
+        if (this._domeMemo?.key !== key || this._domeMemo.home !== home)
+        {
+            this._domeMemo = { key, home, dome: homeDome(cam, scale, home, free, card) };
+        }
+        return this._domeMemo.dome;
+    }
+
+    //The part of the card a detailed home's overlays may use, above the bottom chips; null without a home model.
+    public homeSceneBox(): Area | null
+    {
+        return this._homeFraming && { ...this._homeFraming.card, bottom: this._homeFraming.free.bottom };
+    }
+
+    //The card's chips changed: look again at what they leave free.
+    public reframe(): void
+    {
+        if (this._homeFraming)
+        {
+            this._renderer?.scheduleRedraw();
+        }
+    }
+
+    //Aim the camera at a detailed home: centred between the chips, and magnified to fill that space if asked to.
+    private _frameHomeModel(): void
+    {
+        const renderer = this._renderer;
+        if (!renderer)
+        {
+            return;
+        }
+        const cam  = renderer.camera;
+        const home = this._buildingsData?.find((b) => b.model)?.model;
+        const fits = sceneZoomFits(this.cfg);
+        if (!home)
+        {
+            this._homeFraming = null;
+            if (fits)
+            {
+                renderer.setZoom(sceneZoom(this.cfg));
+            }
+            return;
+        }
+        const chrome  = this.chrome?.() ?? { rows: { pv: true, side: true, groups: 0 }, chipsTop: cam.height, floor: cam.height };
+        const cluster = pinnedCluster(chrome.rows, CHIP_STACK_GAP_BASE_PX * this._heliosScale());
+        const card    = { left: 0, top: 0, right: cam.width, bottom: chrome.floor };
+        //On a card too short for both, the house keeps a third of it and the chips overlap it.
+        const free    = { ...card, top: Math.min(cluster.bottom, chrome.chipsTop - cam.height / 3), bottom: chrome.chipsTop };
+        this._homeFraming = { home, free, card, clusterY: cluster.homeY };
+        if (fits)
+        {
+            const tilt = this._restPitch ??= this._initialPitch();
+            const base = cam.pxPerMetre / cam.zoom;
+            const key  = [tilt, base, ...Object.values(free)].join('|');
+            if (this._fitMemo?.key !== key || this._fitMemo.home !== home)
+            {
+                this._fitMemo = { key, home, zoom: fittedZoom(home.extent, free, tilt, base) };
+            }
+            renderer.setZoom(this._fitMemo.zoom);
+        }
+        const anchor = centredAnchor(cam, home.extent, free);
+        cam.centreX  = anchor.x;
+        cam.centreY  = anchor.y;
+    }
+
+    //A raised dome changes size with the pitch, in steps the rounded key would turn into a sun beside its own arc.
+    private _domeScaleKey(): number
+    {
+        const { scale, baseM } = this._skyDome();
+        return baseM > 0 ? scale : Math.round(scale * 100);
+    }
+
     //Public accessor so the card scales the sun disc + halo (and the moon's) with the arc radius (else the disc
     //stays its grid-tuned pixel size and reads as a tiny dot on a giant curve on a fullscreen canvas). This is
     //the ON-SCREEN scale: the internal _sunArcScale() is a metre scale that the probe shrinks by the scene zoom
@@ -1913,7 +2026,7 @@ export class HeliosEngine
     //with every step of zoom while the arc they ride stays put.
     public getSunArcScale(): number
     {
-        return this._sunArcScale() * (this._renderer?.camera.zoom ?? 1);
+        return this._skyDome().scale * (this._renderer?.camera.zoom ?? 1);
     }
 
     //Keystone projection: lon/lat/altitude -> screen px via the SceneCamera. Every card-facing projection
@@ -1935,6 +2048,11 @@ export class HeliosEngine
         return this._renderer.camera.project3(east, north, altitudeM);
     }
 
+    private _projectDomePoint(lon: number, lat: number, altitudeM: number): { x: number; y: number; depth: number } | null
+    {
+        return this._projectScenePoint(lon, lat, altitudeM + this._skyDome().baseM);
+    }
+
     //Screen-space layout of the solar arc, the sun's current position, and the incidence ray. Null until
     //ready. Each arc point carries the irradiance (W/m², live cloud applied uniformly across the day, a
     //simplification that stays reactive without a per-hour forecast) and a `nearness` in [0..1] (1 =
@@ -1944,8 +2062,10 @@ export class HeliosEngine
             x: number; y: number;
             altitude: number; nearness: number; belowHorizon: boolean;
         }[];
-        sun:      { x: number; y: number; irradiance: number; altitude: number; azimuth: number; nearness: number };
+        sun:      { x: number; y: number; irradiance: number; altitude: number; azimuth: number; nearness: number; belowHorizon: boolean };
         home:     { x: number; y: number };
+        //Centre of the dome the arc is drawn on: the home's ground point, or its roof under a home model.
+        centre:   { x: number; y: number };
         daylight: number;
         //Terrain-horizon ridge polyline (screen px), the relief silhouette under the sun path. Empty on flat
         //terrain or when the feature is off.
@@ -1989,7 +2109,7 @@ export class HeliosEngine
         //re-project the cached tuples.
         const dayStartMs  = dayStart.getTime();
         const cloudPctInt = Math.round(liveCloud);
-        const arcScaleKey = Math.round(this._sunArcScale() * 100);
+        const arcScaleKey = this._domeScaleKey();
         let cache = this._arcInputsCache;
         if (
             !cache
@@ -2052,7 +2172,7 @@ export class HeliosEngine
             {
                 continue;
             }
-            const px = this._projectScenePoint(s.lon, s.lat, s.altitudeM);
+            const px = this._projectDomePoint(s.lon, s.lat, s.altitudeM);
             if (!px)
             {
                 continue;
@@ -2078,7 +2198,7 @@ export class HeliosEngine
         let sunScreen: { x: number; y: number; depth: number } | null = null;
         if (sunNow3D)
         {
-            sunScreen = this._projectScenePoint(sunNow3D.lon, sunNow3D.lat, sunNow3D.altitudeM);
+            sunScreen = this._projectDomePoint(sunNow3D.lon, sunNow3D.lat, sunNow3D.altitudeM);
         }
         if (!sunScreen)
         {
@@ -2130,13 +2250,13 @@ export class HeliosEngine
         const ridge: { x: number; y: number }[] = [];
         if (this._horizonLineVisible && horizonPeak(this._horizonProfile) >= HORIZON_MIN_PEAK_DEG)
         {
-            const ridgeScale = this._sunArcScale();
+            const ridgeScale = this._skyDome().scale;
             //Fine enough for a smooth ring once projected (the profile itself is interpolated between its buckets).
             const HORIZON_RIDGE_STEP_DEG = 5;
             for (let az = 0; az < 360; az += HORIZON_RIDGE_STEP_DEG)
             {
                 const hp = horizonSpherePoint(this.homeLat, this.homeLon, ridgeScale, az, this._horizonAt(az));
-                const px = this._projectScenePoint(hp.lon, hp.lat, hp.altitudeM);
+                const px = this._projectDomePoint(hp.lon, hp.lat, hp.altitudeM);
                 if (px)
                 {
                     ridge.push({ x: px.x, y: px.y });
@@ -2182,15 +2302,15 @@ export class HeliosEngine
 
             const lerpLon = prev.lon + (curr.lon - prev.lon) * tClamped;
             const lerpLat = prev.lat + (curr.lat - prev.lat) * tClamped;
-            const px = this._projectScenePoint(lerpLon, lerpLat, 0);
+            const px = this._projectDomePoint(lerpLon, lerpLat, 0);
             if (!px)
             {
                 continue;
             }
 
             //Tangent: angle of (curr - prev) in screen space; the ring is drawn perpendicular to it.
-            const pxPrev = this._projectScenePoint(prev.lon, prev.lat, prev.altitudeM);
-            const pxCurr = this._projectScenePoint(curr.lon, curr.lat, curr.altitudeM);
+            const pxPrev = this._projectDomePoint(prev.lon, prev.lat, prev.altitudeM);
+            const pxCurr = this._projectDomePoint(curr.lon, curr.lat, curr.altitudeM);
             const angleRad = (pxPrev && pxCurr)
                 ? Math.atan2(pxCurr.y - pxPrev.y, pxCurr.x - pxPrev.x)
                 : 0;
@@ -2215,9 +2335,11 @@ export class HeliosEngine
                 irradiance: sunNowWm2,
                 altitude:   sunNowAlt,
                 azimuth:    sunNowPos.azimuth,
-                nearness:   nearnessOf(sunScreen.depth)
+                nearness:   nearnessOf(sunScreen.depth),
+                belowHorizon: sunNowAlt <= this._horizonAt(sunNowPos.azimuth)
             },
             home:     { x: homeScreen.x, y: homeScreen.y },
+            centre:   this._projectDomePoint(this.homeLon, this.homeLat, 0) ?? homeScreen,
             daylight,
             ridge,
             sunrise,
@@ -2310,7 +2432,7 @@ export class HeliosEngine
         if (sunPos.altitude > 0)
         {
             const sun3D = this._sunSpherePoint(now);
-            const px = sun3D ? this._projectScenePoint(sun3D.lon, sun3D.lat, sun3D.altitudeM) : null;
+            const px = sun3D ? this._projectDomePoint(sun3D.lon, sun3D.lat, sun3D.altitudeM) : null;
             if (px)
             {
                 sun = { x: px.x, y: px.y };
@@ -2325,7 +2447,7 @@ export class HeliosEngine
         lon: number; lat: number; altitudeM: number; altitudeDeg: number; azimuthDeg: number
     } | null
     {
-        return sunSpherePoint(date, this.homeLat, this.homeLon, this._sunArcScale());
+        return sunSpherePoint(date, this.homeLat, this.homeLon, this._skyDome().scale);
     }
 
     //Screen-space layout of the moon's own arc and its current position + phase. Same shape/sampling as
@@ -2350,7 +2472,7 @@ export class HeliosEngine
         const stepMs = DAY_MS / SUN_ARC_SAMPLES;
 
         const dayStartMs  = dayStart.getTime();
-        const arcScaleKey = Math.round(this._sunArcScale() * 100);
+        const arcScaleKey = this._domeScaleKey();
         let cache = this._moonArcInputsCache;
         if (!cache || cache.dayStartMs !== dayStartMs || cache.scaleKey !== arcScaleKey)
         {
@@ -2375,7 +2497,7 @@ export class HeliosEngine
             {
                 continue;
             }
-            const px = this._projectScenePoint(s.lon, s.lat, s.altitudeM);
+            const px = this._projectDomePoint(s.lon, s.lat, s.altitudeM);
             if (!px)
             {
                 continue;
@@ -2391,7 +2513,7 @@ export class HeliosEngine
         let moonScreen: { x: number; y: number; depth: number } | null = null;
         if (moonNow3D)
         {
-            moonScreen = this._projectScenePoint(moonNow3D.lon, moonNow3D.lat, moonNow3D.altitudeM);
+            moonScreen = this._projectDomePoint(moonNow3D.lon, moonNow3D.lat, moonNow3D.altitudeM);
         }
         if (!moonScreen)
         {
@@ -2435,7 +2557,7 @@ export class HeliosEngine
         lon: number; lat: number; altitudeM: number; altitudeDeg: number; azimuthDeg: number
     } | null
     {
-        return moonSpherePoint(date, this.homeLat, this.homeLon, this._sunArcScale());
+        return moonSpherePoint(date, this.homeLat, this.homeLon, this._skyDome().scale);
     }
 
     //Set the scrub time (null = live). Swaps the weather refresh cadence and re-renders.
@@ -2551,7 +2673,6 @@ export class HeliosEngine
         const prevShadowsOn   = this._shadowsEnabled();
         const prevAutoRotateOn = this.cfg['auto-rotate-enabled'] === true;
         const prevCameraLocked = this.isCameraLocked();
-        const prevZoom         = sceneZoom(this.cfg);
         this.cfg = { ...cfg };
 
         //Re-arm the auto-rotate rAF loop when the flags transition back to rotation-permitting (the loop
@@ -2584,8 +2705,9 @@ export class HeliosEngine
 
         //Scene zoom: the renderer rescales its camera; the arc caches baked the old px-per-metre into their
         //samples and the scale memo, so they are dropped for the next projection pass.
+        this._restPitch = undefined;
         const nextZoom = sceneZoom(this.cfg);
-        if (nextZoom !== prevZoom)
+        if (nextZoom !== this._renderer.camera.zoom && !sceneZoomFits(this.cfg))
         {
             this._renderer.setZoom(nextZoom);
             this._arcScaleMemo       = undefined;

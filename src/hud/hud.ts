@@ -23,8 +23,9 @@ export interface SunArcSample
 export interface SunScene
 {
     arc:      SunArcSample[];
-    sun:      { x: number; y: number; irradiance: number; altitude: number; azimuth: number; nearness: number };
+    sun:      { x: number; y: number; irradiance: number; altitude: number; azimuth: number; nearness: number; belowHorizon: boolean };
     home:     { x: number; y: number };
+    centre:   { x: number; y: number };
     daylight: number;
     ridge:    { x: number; y: number }[];
     sunrise:  { x: number; y: number; angleRad: number; time: Date } | null;
@@ -69,6 +70,8 @@ export interface LabelLayout
     //Monitoring-group chip anchors, fixed by group number ([g1, g2, g3, g4]).
     groupLabels:       { x: number; y: number }[];
     home:              { x: number; y: number };
+    //Where the cluster's line meets the roof of a detailed home (home-model); null without one.
+    roof:              { x: number; y: number } | null;
 }
 
 //One pair of arc samples as a stroke segment. Fixed sun colour; depth comes from nearness (stroke width) and
@@ -143,7 +146,8 @@ function labelLayoutEq(a: LabelLayout | null, b: LabelLayout | null): boolean
         && pointEq(a.gridLabel,    b.gridLabel)
         && a.groupLabels.length === b.groupLabels.length
         && a.groupLabels.every((p, i) => pointEq(p, b.groupLabels[i]))
-        && pointEq(a.home,         b.home);
+        && pointEq(a.home,         b.home)
+        && pointEq(a.roof,         b.roof);
 }
 
 function sunSceneEq(a: SunScene | null, b: SunScene | null): boolean
@@ -171,7 +175,8 @@ function sunSceneEq(a: SunScene | null, b: SunScene | null): boolean
         || !nearlyEq(a.sun.altitude, b.sun.altitude)
         || !nearlyEq(a.sun.azimuth, b.sun.azimuth)
         || !nearlyEq(a.sun.irradiance, b.sun.irradiance)
-        || !nearlyEq(a.sun.nearness, b.sun.nearness))
+        || !nearlyEq(a.sun.nearness, b.sun.nearness)
+        || a.sun.belowHorizon !== b.sun.belowHorizon)
     {
         return false;
     }

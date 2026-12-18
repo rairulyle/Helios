@@ -9,6 +9,8 @@ import { homeColor, mapColorKey, mapShowKey, type HeliosConfig } from '../core/c
 import { resolveUiColor } from '../core/format/format';
 import { GROUND_LAYER_KEYS } from '../scene/ground-render';
 import { HeliosEngine } from '../scene/helios-engine';
+import { sceneChrome } from '../hud/scene-chrome';
+import type { EnergyDefaults } from '../data/sources/energy-prefs';
 import { refreshHud, setAnimationsPaused, type HudHost } from '../hud/hud';
 import type { ChartSeries } from '../charts/charts';
 
@@ -215,6 +217,8 @@ export interface InitHost extends HudHost
     readonly preview?: boolean;
 
     _engine?:            HeliosEngine;
+    _energyDefaults:     EnergyDefaults;
+    _energyDefaultsLoaded: boolean;
 
     //The Helios-Forecast lines (forecast-layout.ts) the engine marks in the scene.
 
@@ -391,6 +395,8 @@ function wireEngineCallbacks(host: InitHost): void
     //Ping Lit so engine-readiness-gated chrome enables as soon as the engine lands instead of on the next periodic tick.
     //The engine isn't a @state property, so this nudge is the only signal Lit gets that it became truthy.
     host.requestUpdate();
+
+    host._engine.chrome = () => sceneChrome(host);
 
     host._engine.onWeatherUpdate = data =>
     {

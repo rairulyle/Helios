@@ -308,6 +308,8 @@ export class SceneRenderer
     //Last container size the observer acted on, so a no-op resize notification can't loop into a redraw.
     private _obsW = -1;
     private _obsH = -1;
+    //Called once the camera knows the card's size and before anything is projected, so the host can aim it.
+    public onFrameCamera?: () => void;
     //Called after each redraw so the host can re-project its HUD on the same frame.
     public onAfterDraw?: () => void;
 
@@ -752,7 +754,7 @@ export class SceneRenderer
         {
             return;
         }
-        const pose = `${w}x${h}|${this.camera.zoom}|${this.camera.bearingDeg.toFixed(2)}|${this.camera.tiltDeg.toFixed(2)}|${this._groundAltitude.toFixed(1)}|${this._wxSat}|${this._wxBright}`;
+        const pose = `${w}x${h}|${this.camera.zoom}|${this.camera.bearingDeg.toFixed(2)}|${this.camera.tiltDeg.toFixed(2)}|${this.camera.centreX.toFixed(2)},${this.camera.centreY.toFixed(2)}|${this._groundAltitude.toFixed(1)}|${this._wxSat}|${this._wxBright}`;
         if (pose === this._projectedPose)
         {
             return;
@@ -790,6 +792,7 @@ export class SceneRenderer
         }
 
         this.camera.setViewport(width, height);
+        this.onFrameCamera?.();
 
         //Tilt + turn the basemap about the home, then translate the home onto the screen-space centre. 'projected'
         //repaints already-projected (no transform); 'normal' and 'transform' both ride the cheap CSS 3D transform.
@@ -823,7 +826,7 @@ export class SceneRenderer
         //per-frame cost. Skip it when nothing it reads changed since the last draw (camera pose, sun, growth, home,
         //and a revision bumped by setBuildings/setPalette), mirroring the ground compat path's own pose guard above.
         //Anything below the SVG that must run every frame (onAfterDraw) stays outside this gate.
-        const scenePose = `${width}x${height}|${this.camera.zoom}|${this.camera.bearingDeg.toFixed(2)}|${this.camera.tiltDeg.toFixed(2)}`
+        const scenePose = `${width}x${height}|${this.camera.zoom}|${this.camera.bearingDeg.toFixed(2)}|${this.camera.tiltDeg.toFixed(2)}|${this.camera.centreX.toFixed(2)},${this.camera.centreY.toFixed(2)}`
             + `|${this._sun.azimuth.toFixed(2)}|${this._sun.altitude.toFixed(2)}|${this._growth.toFixed(3)}`
             + `|${this._home.color ?? ''}|${(this._home.growth ?? 1).toFixed(3)}|${this._sceneRev}`
             + `|${this._wxSat}|${this._wxBright}`;
