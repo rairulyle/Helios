@@ -149,6 +149,11 @@ export const hr: Translations = {
     moonDisplayHidden: "Isključeno",
     sceneZoom: "Zum scene",
     sceneZoomHint: "Povećava kartu, zgrade i sjene oko vašeg doma: 1x je zadani prikaz, 1,5x–8x prikazuju ih veće. Sunce, lukovi i pločice zadržavaju svoju veličinu.",
+    homeModel: "Model kuće",
+    homeModelHint: "Adresa JSON modela vaše kuće, na primjer /local/helios/house.json, koji se crta umjesto jednostavnog bloka. Ostavite prazno da zadržite blok.",
+    homeModelRotation: "Rotacija modela (°)",
+    homeModelOffsetEast: "Pomak modela prema istoku (m)",
+    homeModelOffsetNorth: "Pomak modela prema sjeveru (m)",
     lockRotation: "Zaključaj rotaciju",
     lockRotationHint:
       "Povucite pregled da biste zakrenuli i nagnuli scenu na željeni prikaz, a zatim uključite ovo. Zaključavanje zamrzava taj prikaz (zakretanje povlačenjem i automatsko okretanje u mirovanju se isključuju) i sprema kut u karticu, tako da se potpuno isti prikaz pojavljuje na svakom uređaju i pregledniku. Isključite ga za ponovno slobodno zakretanje.",

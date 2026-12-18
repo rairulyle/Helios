@@ -149,6 +149,11 @@ export const sk: Translations = {
     moonDisplayHidden: "Vypnuté",
     sceneZoom: "Priblíženie scény",
     sceneZoomHint: "Zväčší mapu, budovy a tiene okolo vášho domova: 1x je predvolené vykreslenie, 1,5x–8x ich zobrazia väčšie. Slnko, oblúky a štítky si zachovajú veľkosť.",
+    homeModel: "Model domu",
+    homeModelHint: "Adresa modelu vášho domu vo formáte JSON, napríklad /local/helios/house.json, ktorý sa vykreslí namiesto jednoduchého bloku. Ponechajte prázdne, ak chcete blok zachovať.",
+    homeModelRotation: "Otočenie modelu (°)",
+    homeModelOffsetEast: "Posun modelu na východ (m)",
+    homeModelOffsetNorth: "Posun modelu na sever (m)",
     lockRotation: "Uzamknúť natočenie",
     lockRotationHint:
       "Potiahnutím v náhľade otočte a nakloňte scénu do požadovaného pohľadu a potom toto zapnite. Zámok tento pohľad zmrazí (otáčanie ťahaním a automatické otáčanie v pokoji sa vypnú) a uloží uhol do karty, takže úplne rovnaký pohľad sa zobrazí na každom zariadení a prehliadači. Vypnite ho pre opätovné voľné otáčanie.",

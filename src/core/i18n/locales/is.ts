@@ -149,6 +149,11 @@ export const isLocale: Translations = {
     moonDisplayHidden: "Óvirkt",
     sceneZoom: "Aðdráttur sviðs",
     sceneZoomHint: "Stækkar kortið, byggingar og skugga í kringum heimilið: 1x er sjálfgefin birting, 1,5x–8x sýna þau stærri. Sólin, bogarnir og merkin halda stærð sinni.",
+    homeModel: "Líkan af húsinu",
+    homeModelHint: "Slóð á JSON-líkan af húsinu þínu, til dæmis /local/helios/house.json, sem er teiknað í stað einfalda kubbsins. Skildu eftir autt til að halda kubbnum.",
+    homeModelRotation: "Snúningur líkans (°)",
+    homeModelOffsetEast: "Hliðrun líkans til austurs (m)",
+    homeModelOffsetNorth: "Hliðrun líkans til norðurs (m)",
     lockRotation: "Læsa snúningi",
     lockRotationHint:
       "Dragðu forskoðunina til að snúa og halla senunni að þeirri sýn sem þú vilt og kveiktu svo á þessu. Læsingin frystir þá sýn (snúningur með drætti og sjálfvirkur snúningur í hvíld eru gerð óvirk) og vistar hornið á spjaldið, þannig að nákvæmlega sama sýn birtist á öllum tækjum og vöfrum. Slökktu á henni til að snúa frjálst aftur.",

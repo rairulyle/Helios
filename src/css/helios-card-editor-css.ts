@@ -189,7 +189,8 @@ export const editorStyles = css`
         flex: 1;
     }
 
-    input[type="number"]
+    input[type="number"],
+    input[type="text"]
     {
         width: 180px;
         padding: 6px 8px;

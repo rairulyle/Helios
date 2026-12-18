@@ -149,6 +149,11 @@ export const lv: Translations = {
     moonDisplayHidden: "Atspējots",
     sceneZoom: "Ainas tālummaiņa",
     sceneZoomHint: "Palielina karti, ēkas un ēnas ap jūsu māju: 1x ir noklusējuma attēlojums, 1,5x–8x tos rāda lielākus. Saule, loki un zīmes saglabā savu izmēru.",
+    homeModel: "Mājas modelis",
+    homeModelHint: "Jūsu mājas JSON modeļa adrese, piemēram, /local/helios/house.json; to zīmē vienkāršā bloka vietā. Atstājiet tukšu, lai saglabātu bloku.",
+    homeModelRotation: "Modeļa pagrieziens (°)",
+    homeModelOffsetEast: "Modeļa nobīde uz austrumiem (m)",
+    homeModelOffsetNorth: "Modeļa nobīde uz ziemeļiem (m)",
     lockRotation: "Fiksēt rotāciju",
     lockRotationHint:
       "Velciet priekšskatījumu, lai pagrieztu un sasvērtu ainu vēlamajā skatā, pēc tam ieslēdziet šo. Bloķēšana iesaldē šo skatu (pagriešana ar vilkšanu un automātiskā griešanās miera stāvoklī tiek atspējota) un saglabā leņķi kartē, tāpēc tieši tas pats skats parādās katrā ierīcē un pārlūkā. Izslēdziet to, lai atkal brīvi grieztu.",

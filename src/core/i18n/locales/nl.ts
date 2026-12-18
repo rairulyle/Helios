@@ -149,6 +149,11 @@ export const nl: Translations = {
     moonDisplayHidden: "Uitgeschakeld",
     sceneZoom: "Scènezoom",
     sceneZoomHint: "Vergroot de kaart, gebouwen en schaduwen rond uw huis: 1x is de standaardweergave, 1,5x–8x tonen ze groter. De zon, de bogen en de chips behouden hun grootte.",
+    homeModel: "Huismodel",
+    homeModelHint: "Adres van een JSON-model van uw huis, bijvoorbeeld /local/helios/house.json, dat in plaats van het eenvoudige blok wordt getekend. Laat leeg om het blok te behouden.",
+    homeModelRotation: "Rotatie van het model (°)",
+    homeModelOffsetEast: "Verschuiving van het model naar het oosten (m)",
+    homeModelOffsetNorth: "Verschuiving van het model naar het noorden (m)",
     lockRotation: "Rotatie vergrendelen",
     lockRotationHint:
       "Sleep in het voorbeeld om de scène te draaien en te kantelen naar de gewenste weergave en zet dit vervolgens aan. De vergrendeling zet die weergave vast (draaien via slepen en de automatische rotatie in rust worden uitgeschakeld) en slaat de hoek op in de kaart, zodat exact dezelfde weergave op elk apparaat en in elke browser verschijnt. Zet het uit om weer vrij te draaien.",

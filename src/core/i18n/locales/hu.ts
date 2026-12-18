@@ -149,6 +149,11 @@ export const hu: Translations = {
     moonDisplayHidden: "Kikapcsolva",
     sceneZoom: "Jelenet nagyítása",
     sceneZoomHint: "Felnagyítja a térképet, az épületeket és az árnyékokat az otthona körül: az 1x az alapértelmezett megjelenítés, az 1,5x–8x nagyobbnak mutatja őket. A nap, az ívek és a címkék megtartják a méretüket.",
+    homeModel: "Házmodell",
+    homeModelHint: "Az otthona JSON-modelljének címe, például /local/helios/house.json, amely az egyszerű tömb helyett jelenik meg. Hagyja üresen a tömb megtartásához.",
+    homeModelRotation: "Modell elforgatása (°)",
+    homeModelOffsetEast: "Modell eltolása keletre (m)",
+    homeModelOffsetNorth: "Modell eltolása északra (m)",
     lockRotation: "Forgatás zárolása",
     lockRotationHint:
       "Húzza az előnézetet a jelenet elforgatásához és megdöntéséhez a kívánt nézetig, majd kapcsolja be ezt. A zár rögzíti ezt a nézetet (a húzással forgatás és a nyugalmi automatikus forgatás kikapcsol), és elmenti a szöget a kártyába, így pontosan ugyanaz a nézet jelenik meg minden eszközön és böngészőben. Kapcsolja ki, hogy újra szabadon forgathasson.",

@@ -22,6 +22,8 @@ import { tintedRgba, buildingColor } from '../core/render-kit/colors';
 import { mixHex, hexByte, rgbaHex } from '../core/render-kit/hex';
 import { pointsAttr, clipPolygon, cardClipRect, pointInPolygon, type Point, type ClipRect } from '../core/render-kit/geometry';
 import { fetchOfmBuildingRings, type OfmRing } from './openfreemap';
+import { renderHomeModel } from './home-model/paint';
+import type { PlacedHomeModel } from './home-model/place';
 import { DEG, SHADOW_FADE_DEG, MAX_SHADOW_M,
     FIXED_BUILDING_HEIGHT_M,
     MAX_BUILDING_COUNT,
@@ -53,6 +55,9 @@ export interface Building
     //Set on the generic box stood in when the map has no footprint at the home point. The scene draws it like
     //any other building; the editor says so, because a plain box is a weaker signal than a wrong house.
     placeholder?: boolean;
+    //A detailed model drawn in place of the prism (`home-model`). Footprint and height then stand in for it
+    //wherever a plain volume is enough.
+    model?: PlacedHomeModel;
 }
 
 //Subset renderShadows reads from a caster: footprint, height, and centroid (for the near-plane cull).
@@ -82,6 +87,8 @@ export interface HomeAppearance
     color?:  string;
     //Extra height multiplier (0..1) for the squash/grow animation; multiplies `growth`.
     growth?: number;
+    //Weather grade [saturation, brightness] for a home model, whose many colours are graded as they are painted.
+    grade?:  [number, number];
 }
 
 //---------------------------------------------------------------------------------------------------------
@@ -115,7 +122,7 @@ function signedArea(points: Point[]): number
 //Distance from the home (origin) to a footprint, 0 when the origin is INSIDE it. Ranks buildings and picks
 //the home: a large building containing the point ranks first even though its centroid may be far (which
 //would otherwise drop it or hand "home" to a closer-centroid neighbour).
-function distanceToHome(polygon: Point[]): number
+export function distanceToHome(polygon: Point[]): number
 {
     if (pointInPolygon(0, 0, polygon))
     {
@@ -351,6 +358,8 @@ export interface InterpretBuildingsOptions
     realSize:       boolean;
     fixedHeightM:   number;
     clusterRadiusM: number;
+    //A home the caller already built: every footprint is then a neighbour, and none is searched for the home.
+    home?:          Building;
 }
 
 //Turn option-independent RawBuilding[] into render-ready Building[] per the options. Pure and cheap: filter
@@ -446,6 +455,22 @@ export function interpretBuildings(
     opts: InterpretBuildingsOptions
 ): Building[]
 {
+    const toBuilding = (b: RawBuilding): Building => ({
+        footprint: b.footprint,
+        height:    opts.realSize
+            ? Math.min(REAL_HEIGHT_CAP_M, b.osmHeightM ?? REAL_HEIGHT_FALLBACK_M)
+            : opts.fixedHeightM,
+        isHome:    false,
+        centerX:   b.centerX,
+        centerY:   b.centerY,
+    });
+
+    if (opts.home)
+    {
+        const neighbours = raw.filter((b) => b.distanceM <= opts.radiusM).slice(0, Math.max(0, opts.count - 1));
+        return [opts.home, ...mergeSameHeight(neighbours.map(toBuilding))];
+    }
+
     //No raw data (offline, tile fetch failed, or no mapped buildings): the single fallback house.
     if (raw.length === 0)
     {
@@ -469,15 +494,7 @@ export function interpretBuildings(
 
     //Per-building height: real OSM heights (capped, with a fallback for untagged buildings) when realSize is
     //on, else a uniform fixed prism. isHome resolved below.
-    const buildings: Building[] = kept.map((b) => ({
-        footprint: b.footprint,
-        height:    opts.realSize
-            ? Math.min(REAL_HEIGHT_CAP_M, b.osmHeightM ?? REAL_HEIGHT_FALLBACK_M)
-            : opts.fixedHeightM,
-        isHome:    false,
-        centerX:   b.centerX,
-        centerY:   b.centerY,
-    }));
+    const buildings: Building[] = kept.map(toBuilding);
 
     //The nearest footprint is the home only if it is near enough to BE the home. distanceM is 0 when the
     //outline contains the home point, so any real match scores 0; a house the map does not have leaves the
@@ -1021,9 +1038,22 @@ export function renderBuildings(
     //the stable sort below only re-settles it by the finer per-face depth, so a tie between two faces (touching
     //buildings sharing a wall depth exactly) keeps the topological order's answer instead of an arbitrary one.
     const faces: { depth: number; shape: SceneShape; detail?: SceneShape }[] = [];
+    //A home model is one block with an order of its own, so it splits the list: what paints before it settles by
+    //depth on its own, then the model, then what stands in front.
+    const behind: SceneShape[] = [];
     for (const { index } of order)
     {
         const b  = buildings[index];
+        if (b.model)
+        {
+            behind.push(...settleFaces(faces.splice(0)), ...renderHomeModel(cam, b.model, {
+                sunAzimuth,
+                sunAltitude: altitude,
+                saturate:    home.grade?.[0] ?? 1,
+                brightness:  home.grade?.[1] ?? 1,
+            }, growth * (home.growth ?? 1)));
+            continue;
+        }
         //Every ring of the block: the outline plus any courtyard. A hole's walls face into the yard, and the cull
         //below reads the PROJECTED quad, so their opposite winding sorts itself out.
         const rings = simplifiedRings(b);
@@ -1148,19 +1178,15 @@ export function renderBuildings(
             faces.push({ depth: roofDepth, shape: detail });
         }
     }
-    //One stable sort, far-to-near, over every face from every building, so a nearer neighbour occludes the home
-    //and a farther one stays behind it. Stable, so exact ties fall back to `order`'s insertion sequence.
+    return [...behind, ...settleFaces(faces)];
+}
+
+//One stable sort, far-to-near, over every face from every building, so a nearer neighbour occludes the home
+//and a farther one stays behind it. Stable, so exact ties fall back to the insertion sequence.
+function settleFaces(faces: { depth: number; shape: SceneShape; detail?: SceneShape }[]): SceneShape[]
+{
     faces.sort((a, c) => a.depth - c.depth);
-    const out: SceneShape[] = [];
-    for (const f of faces)
-    {
-        out.push(f.shape);
-        if (f.detail)
-        {
-            out.push(f.detail);
-        }
-    }
-    return out;
+    return faces.flatMap((f) => f.detail ? [f.shape, f.detail] : [f.shape]);
 }
 
 //---------------------------------------------------------------------------------------------------------

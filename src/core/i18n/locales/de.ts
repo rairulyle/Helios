@@ -149,6 +149,11 @@ export const de: Translations = {
     moonDisplayHidden: "Deaktiviert",
     sceneZoom: "Szenen-Zoom",
     sceneZoomHint: "Vergrößert Karte, Gebäude und Schatten rund um Ihr Zuhause: 1x ist die Standarddarstellung, 1,5x–8x zeigen sie größer. Sonne, Bögen und Plaketten behalten ihre Größe.",
+    homeModel: "Hausmodell",
+    homeModelHint: "Adresse eines JSON-Modells Ihres Hauses, z. B. /local/helios/house.json, das anstelle des einfachen Blocks gezeichnet wird. Leer lassen, um den Block zu behalten.",
+    homeModelRotation: "Drehung des Modells (°)",
+    homeModelOffsetEast: "Versatz des Modells nach Osten (m)",
+    homeModelOffsetNorth: "Versatz des Modells nach Norden (m)",
     lockRotation: "Drehung sperren",
     lockRotationHint:
       "Ziehen Sie in der Vorschau, um die Szene zu drehen und zu neigen, bis Sie die gewünschte Ansicht haben, und schalten Sie dies dann ein. Die Sperre friert diese Ansicht ein (Drehen per Ziehen und die automatische Rotation im Leerlauf werden deaktiviert) und speichert den Winkel in der Karte, sodass genau dieselbe Ansicht auf jedem Gerät und in jedem Browser erscheint. Schalten Sie sie aus, um wieder frei zu drehen.",

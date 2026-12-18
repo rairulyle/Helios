@@ -581,6 +581,15 @@ export class HeliosCardEditor extends LitElement
             this._numField(key, e);
         }
     };
+    private _onTextFieldChange = (e: Event): void =>
+    {
+        const input = e.currentTarget as HTMLInputElement;
+        const key   = input.dataset.key as keyof HeliosConfig | undefined;
+        if (key)
+        {
+            this._update(key, input.value.trim() || undefined);
+        }
+    };
     private _onNumSliderInput = (e: Event): void =>
     {
         const key = (e.currentTarget as HTMLElement).dataset.key as keyof HeliosConfig | undefined;
@@ -804,6 +813,39 @@ export class HeliosCardEditor extends LitElement
                     ` : nothing}
                 </div>
                 <div class="field-help">${help}</div>`;
+    }
+
+    private _renderHomeModel(t: Translations): TemplateResult
+    {
+        const c = this._cfg as Record<string, unknown>;
+        const number = (key: string, label: string): TemplateResult => html`
+                <label class="field">
+                    <span class="label">${label}</span>
+                    <input
+                        type="number"
+                        step="any"
+                        placeholder="0"
+                        .value=${c[key] != null ? String(c[key]) : ''}
+                        data-key=${key}
+                        @change=${this._onNumFieldChange}
+                    />
+                </label>`;
+        return html`
+                <label class="field">
+                    <span class="label">${t.editor.homeModel}</span>
+                    <input
+                        type="text"
+                        placeholder="/local/helios/house.json"
+                        .value=${typeof c['home-model'] === 'string' ? c['home-model'] : ''}
+                        data-key="home-model"
+                        @change=${this._onTextFieldChange}
+                    />
+                </label>
+                <div class="field-help">${t.editor.homeModelHint}</div>
+                ${c['home-model'] ? html`
+                ${number('home-model-rotation', t.editor.homeModelRotation)}
+                ${number('home-model-offset-east', t.editor.homeModelOffsetEast)}
+                ${number('home-model-offset-north', t.editor.homeModelOffsetNorth)}` : nothing}`;
     }
 
     //One range-slider field (label + range input + live value). Same markup for every numeric config key; the hint
@@ -1319,6 +1361,7 @@ export class HeliosCardEditor extends LitElement
             { value: '6',   label: '6x' },
             { value: '8',   label: '8x' }], '1',
         t.editor.sceneZoomHint)}
+                ${this._renderHomeModel(t)}
                 ${this._renderToggle('weather-enabled', t.editor.weatherEnabled, t.editor.weatherEnabledHint, undefined, undefined, true)}
                 ${this._renderToggle('auto-hide-ui', t.editor.noUiMode, t.editor.noUiModeHint)}
                 ${this._renderSlider('no-ui-delay', t.editor.noUiDelay, MIN_NO_UI_DELAY_S, MAX_NO_UI_DELAY_S, 1, DEFAULT_NO_UI_DELAY_S, ' s', c['auto-hide-ui'] !== true)}

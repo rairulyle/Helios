@@ -11,7 +11,8 @@ import { SceneCamera } from './projection';
 import { pxPerMetreFor, type Ground } from './tiles';
 import { buildVectorGround, groundLevelsFor, GROUND_LAYER_KEYS, type GroundStyle, type GroundPalette, type VectorGround } from './ground-render';
 import { groundPoolKey, offerGround, takeGround } from './ground-pool';
-import { renderBuildings, renderShadows, type Building, type ScenePalette, type HomeAppearance } from './buildings';
+import { renderBuildings, renderShadows, type Building, type ScenePalette, type ShadowCaster, type HomeAppearance } from './buildings';
+import { shadowCasters } from './home-model/home';
 import { SceneSvgLayers, type SceneDocument, type SceneNode } from './scene-dom';
 import { gradeColor } from '../core/render-kit/colors';
 import {
@@ -285,6 +286,7 @@ export class SceneRenderer
     //home-position change landing while the previous tile grid is still fetching).
     private _groundToken = 0;
     private _buildings: Building[] = [];
+    private _casters: ShadowCaster[] = [];
     private _sun = { azimuth: 0, altitude: 0 };
     private _growth = 1;
     //Home prism appearance (colour, squash multiplier). Empty colour falls back to palette.home.
@@ -598,6 +600,7 @@ export class SceneRenderer
     public setBuildings(buildings: Building[]): void
     {
         this._buildings = buildings;
+        this._casters   = shadowCasters(buildings);
         this._sceneRev++;
         this.scheduleRedraw();
     }
@@ -840,11 +843,11 @@ export class SceneRenderer
             };
             const gradedShadow = gradeColor(this._palette.shadow, s, br);
             const gradedHome: HomeAppearance = this._home.color
-                ? { ...this._home, color: gradeColor(this._home.color, s, br) }
-                : this._home;
+                ? { ...this._home, color: gradeColor(this._home.color, s, br), grade: [s, br] }
+                : { ...this._home, grade: [s, br] };
             //The day/night atmosphere is the graded ground palette + the altitude-tinted buildings.
             this._sceneLayers.commit(
-                renderShadows(this.camera, drawn, this._sun, gradedShadow, this._palette.shadowOpacity),
+                renderShadows(this.camera, this._casters, this._sun, gradedShadow, this._palette.shadowOpacity),
                 renderBuildings(this.camera, drawn, alt, gradedPalette, this._growth, this._palette.neighborOpacity, gradedHome, this._sun.azimuth),
             );
         }
@@ -871,6 +874,7 @@ export class SceneRenderer
         }
         this._releaseGround();
         this._buildings = [];
+        this._casters   = [];
         this._groundHolder.remove();
         this._sceneSvg.remove();
     }

@@ -149,6 +149,11 @@ export const lt: Translations = {
     moonDisplayHidden: "Išjungta",
     sceneZoom: "Scenos mastelis",
     sceneZoomHint: "Padidina žemėlapį, pastatus ir šešėlius aplink jūsų namus: 1x yra numatytasis vaizdas, 1,5x–8x rodo juos didesnius. Saulė, lankai ir žymos išlaiko savo dydį.",
+    homeModel: "Namo modelis",
+    homeModelHint: "Jūsų namo JSON modelio adresas, pavyzdžiui, /local/helios/house.json; jis piešiamas vietoj paprasto bloko. Palikite tuščią, jei norite išlaikyti bloką.",
+    homeModelRotation: "Modelio pasukimas (°)",
+    homeModelOffsetEast: "Modelio poslinkis į rytus (m)",
+    homeModelOffsetNorth: "Modelio poslinkis į šiaurę (m)",
     lockRotation: "Užrakinti kampą",
     lockRotationHint:
       "Vilkite peržiūrą, kad pasuktumėte ir pakreiptumėte sceną iki norimo vaizdo, tada įjunkite tai. Užraktas užfiksuoja tą vaizdą (sukimas velkant ir automatinis sukimasis ramybės būsenoje išjungiami) ir įrašo kampą į kortelę, todėl tiksliai tas pats vaizdas rodomas kiekviename įrenginyje ir naršyklėje. Išjunkite jį, kad vėl galėtumėte laisvai sukti.",

@@ -12,6 +12,9 @@ import type { ArrayScene } from '../hud/hud';
 import { defaultGroundPalette, GROUND_LAYER_KEYS, type GroundStyle, type GroundLayerKey } from './ground-render';
 import { resolveWeatherAtTime } from '../data/weather-resolve';
 import { clusterScaleRamp, clusterLift, steppedArcScale } from './hud-layout';
+import { homeModelBuilding } from './home-model/home';
+import { loadHomeModel } from './home-model/source';
+import { clearHomeLot } from './home-model/surroundings';
 import { sunSpherePoint, moonSpherePoint, daylightRamp, horizonSpherePoint } from './sun-arc';
 import { buildTimeSamples, timeSamplesEqual, nearestSampleAt, type TimeSample } from '../core/nearest-series';
 import { fetchHorizonProfile, horizonAltAt, horizonPeak, HORIZON_MIN_PEAK_DEG, type HorizonProfile } from '../data/sources/horizon';
@@ -26,6 +29,7 @@ import
 {
     type HeliosConfig,
     displayRadiusM,
+    homeModelSource,
     sceneZoom,
     DEFAULT_BUILDING_OPACITY,
     DEFAULT_BUILDING_CLUSTER_RADIUS_M,
@@ -1398,18 +1402,26 @@ export class HeliosEngine
         //Loading window: no fetch has settled yet, so draw NO buildings rather than the fallback house. Once a
         //fetch resolves (data, empty, or outage) the normal interpret runs and the fallback appears only if there
         //genuinely is no data.
-        if (this._buildingsRaw === null && !this._buildingsFetchDone)
+        const source = homeModelSource(this.cfg);
+        const home   = source ? homeModelBuilding(source) : null;
+        if (source && home === undefined)
+        {
+            void loadHomeModel(source.url).then(() => this._applyBuildings());
+        }
+        if (home === undefined || (this._buildingsRaw === null && !this._buildingsFetchDone))
         {
             this._buildingsData = [];
             this._pushRenderableSources();
             return;
         }
-        this._buildingsData = interpretBuildings(this._buildingsRaw ?? [], {
+        const raw = this._buildingsRaw ?? [];
+        this._buildingsData = interpretBuildings(home ? clearHomeLot(raw, home.footprint) : raw, {
             radiusM:        this._buildingRadiusMeters(),
             count:          buildingCount(this.cfg),
             realSize:       buildingRealSize(this.cfg),
             fixedHeightM:   buildingFixedHeightM(this.cfg),
             clusterRadiusM: this._buildingClusterRadiusMeters(),
+            home:           home ?? undefined,
         });
         this._pushRenderableSources();
     }

@@ -143,6 +143,11 @@ export interface Translations
         moonDisplayHidden:           string;
         sceneZoom:                   string;
         sceneZoomHint:               string;
+        homeModel:                   string;
+        homeModelHint:               string;
+        homeModelRotation:           string;
+        homeModelOffsetEast:         string;
+        homeModelOffsetNorth:        string;
         //Camera pose controls (scene view): the lock toggle + a hint to set the angle by dragging the preview.
         lockRotation:                string;
         lockRotationHint:            string;

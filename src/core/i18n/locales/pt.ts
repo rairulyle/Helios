@@ -149,6 +149,11 @@ export const pt: Translations = {
     moonDisplayHidden: "Desativada",
     sceneZoom: "Zoom da cena",
     sceneZoomHint: "Amplia o mapa, os edifícios e as sombras à volta da sua casa: 1x é a renderização predefinida, 1,5x–8x mostram-nos maiores. O sol, os arcos e os mostradores mantêm o tamanho.",
+    homeModel: "Modelo da casa",
+    homeModelHint: "Endereço de um modelo JSON da sua casa, por exemplo /local/helios/house.json, desenhado em vez do bloco simples. Deixe vazio para manter o bloco.",
+    homeModelRotation: "Rotação do modelo (°)",
+    homeModelOffsetEast: "Deslocamento do modelo para leste (m)",
+    homeModelOffsetNorth: "Deslocamento do modelo para norte (m)",
     lockRotation: "Bloquear rotação",
     lockRotationHint:
       "Arraste a pré-visualização para girar e inclinar a cena até à vista que quer e depois ative isto. O bloqueio congela essa vista (a rotação por arrasto e a rotação automática em repouso são desativadas) e guarda o ângulo no cartão, para que exatamente a mesma vista apareça em todos os dispositivos e navegadores. Desative-o para voltar a girar livremente.",

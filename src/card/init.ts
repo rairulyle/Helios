@@ -45,6 +45,10 @@ const STATIC_VISUAL_CONFIG_KEYS = [
     'display-radius',
     //Scene zoom: updateConfig rescales the renderer's camera and drops the arc caches (helios-engine).
     'scene-zoom',
+    'home-model',
+    'home-model-rotation',
+    'home-model-offset-east',
+    'home-model-offset-north',
     'building-cluster-radius',
     'building-count',
     'building-real-size',

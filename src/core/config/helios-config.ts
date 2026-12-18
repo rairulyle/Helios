@@ -14,6 +14,7 @@ import {
 } from './constants';
 import { clamp } from '../render-kit/math';
 import type { PowerUnit, EnergyUnit } from '../format/format';
+import type { HomeModelSource } from '../../scene/home-model/home';
 
 export {
     DEFAULT_BUILDING_OPACITY,
@@ -130,6 +131,11 @@ export interface HeliosConfig
     'moon-display'?:            unknown;
     //Scene magnification, one of SCENE_ZOOM_LEVELS (1 = as-is). See sceneZoom().
     'scene-zoom'?:              unknown;
+    //Detailed home drawn from a JSON file instead of the mapped block, and its alignment. See homeModelSource().
+    'home-model'?:              unknown;
+    'home-model-rotation'?:     unknown;
+    'home-model-offset-east'?:  unknown;
+    'home-model-offset-north'?: unknown;
     'sun-chip-mode'?:           unknown;
     'battery-chip-mode'?:       unknown;
     //Per-card cache id. When set, the saved view (mode, filters, camera pose, lock) keys on it instead of the
@@ -374,6 +380,30 @@ export function sceneZoom(config: HeliosConfig | undefined): SceneZoom
     const raw = config?.['scene-zoom'];
     const n = typeof raw === 'number' ? raw : typeof raw === 'string' ? Number(raw) : NaN;
     return (SCENE_ZOOM_LEVELS as readonly number[]).includes(n) ? (n as SceneZoom) : DEFAULT_SCENE_ZOOM;
+}
+
+const HOME_MODEL_MAX_OFFSET_M = 200;
+
+//The `home-model` file and where it goes: degrees clockwise on top of the model's own orientation, then metres.
+//Null without a URL, which leaves the home exactly as the map draws it.
+export function homeModelSource(config: HeliosConfig | undefined): HomeModelSource | null
+{
+    const url = config?.['home-model'];
+    if (typeof url !== 'string' || url.trim() === '')
+    {
+        return null;
+    }
+    const metric = (key: 'home-model-rotation' | 'home-model-offset-east' | 'home-model-offset-north', max: number): number =>
+    {
+        const n = Number(config?.[key] ?? 0);
+        return Number.isFinite(n) ? Math.max(-max, Math.min(max, n)) : 0;
+    };
+    return {
+        url:         url.trim(),
+        rotationDeg: metric('home-model-rotation', 360),
+        eastM:       metric('home-model-offset-east', HOME_MODEL_MAX_OFFSET_M),
+        northM:      metric('home-model-offset-north', HOME_MODEL_MAX_OFFSET_M),
+    };
 }
 
 //Configured colour for the horizon ridge line, as a ui_color token or hex. Undefined falls back to the card CSS.

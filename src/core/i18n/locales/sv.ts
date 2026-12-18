@@ -149,6 +149,11 @@ export const sv: Translations = {
     moonDisplayHidden: "Inaktiverad",
     sceneZoom: "Scenzoom",
     sceneZoomHint: "Förstorar kartan, byggnaderna och skuggorna runt ditt hem: 1x är standardrenderingen, 1,5x–8x visar dem större. Solen, bågarna och brickorna behåller sin storlek.",
+    homeModel: "Husmodell",
+    homeModelHint: "Adressen till en JSON-modell av ditt hus, till exempel /local/helios/house.json, som ritas i stället för det enkla blocket. Lämna tomt för att behålla blocket.",
+    homeModelRotation: "Modellens rotation (°)",
+    homeModelOffsetEast: "Modellens förskjutning åt öster (m)",
+    homeModelOffsetNorth: "Modellens förskjutning åt norr (m)",
     lockRotation: "Lås rotation",
     lockRotationHint:
       "Dra i förhandsvisningen för att rotera och luta scenen till önskad vy och slå sedan på detta. Låset fryser den vyn (dra-för-att-rotera och den automatiska rotationen i viloläge stängs av) och sparar vinkeln i kortet, så att exakt samma vy visas på varje enhet och webbläsare. Stäng av det för att rotera fritt igen.",

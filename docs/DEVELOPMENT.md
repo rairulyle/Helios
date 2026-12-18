@@ -38,6 +38,7 @@ The card is TypeScript-first and fully self-contained, a single `helios.js` bund
 | `src/scene/projection.ts`       | 2.5D camera + bearing / pitch / perspective projection |
 | `src/scene/ground-render.ts` `ground-vector.ts` `tiles.ts` | Vector ground renderer (OpenFreeMap layers, themeable) + Web Mercator math |
 | `src/scene/buildings.ts` `openfreemap.ts` `vector-tile.ts` | OpenFreeMap fetch + interpret (radius / count / height / cluster) |
+| `src/scene/home-model/`          | Detailed home from a JSON file: validation, placement, BSP paint order, lighting |
 | `src/scene/sun-arc.ts`          | Sun-arc + irradiance geometry (Haurwitz / Kasten-Czeplak, PV math) |
 | `src/scene/day-curve.ts`        | Day curve geometry: the shared sun ground track, per-strand splines, the depth split, risers and beads |
 | `src/scene/weather-fx.ts`       | "Your real sky" overlay: per-layer strengths + the rain / snow / storm particle canvases |

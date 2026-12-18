@@ -149,6 +149,11 @@ export const et: Translations = {
     moonDisplayHidden: "Keelatud",
     sceneZoom: "Stseeni suum",
     sceneZoomHint: "Suurendab kaarti, hooneid ja varje teie kodu ümber: 1x on vaikekuva, 1,5x–8x näitavad neid suuremana. Päike, kaared ja sildid säilitavad oma suuruse.",
+    homeModel: "Maja mudel",
+    homeModelHint: "Teie maja JSON-mudeli aadress, näiteks /local/helios/house.json, mis joonistatakse lihtsa ploki asemel. Ploki säilitamiseks jätke tühjaks.",
+    homeModelRotation: "Mudeli pööre (°)",
+    homeModelOffsetEast: "Mudeli nihe itta (m)",
+    homeModelOffsetNorth: "Mudeli nihe põhja (m)",
     lockRotation: "Lukusta pööramine",
     lockRotationHint:
       "Lohistage eelvaadet, et pöörata ja kallutada stseeni soovitud vaateni, seejärel lülitage see sisse. Lukk külmutab selle vaate (lohistamisega pööramine ja jõudeoleku automaatne pööramine lülitatakse välja) ja salvestab nurga kaardile, nii et täpselt sama vaade kuvatakse igas seadmes ja brauseris. Lülitage see välja, et taas vabalt pöörata.",

@@ -138,6 +138,11 @@ export const en: Translations = {
     moonDisplayHidden: "Disabled",
     sceneZoom: "Scene zoom",
     sceneZoomHint: "Magnifies the map, buildings and shadows around your home: 1x is the default rendering, 1.5x to 8x make them larger on screen. The sun, the arcs and the chips keep their size.",
+    homeModel: "Home model",
+    homeModelHint: "Address of a JSON model of your house, such as /local/helios/house.json, drawn instead of the plain block. Leave it empty to keep the block.",
+    homeModelRotation: "Model rotation (°)",
+    homeModelOffsetEast: "Model offset east (m)",
+    homeModelOffsetNorth: "Model offset north (m)",
     lockRotation: "Lock rotation",
     lockRotationHint:
       "Drag the preview to rotate and tilt the scene to the view you want, then turn this on. Locking freezes that view (drag-to-rotate and the idle auto-orbit stop) and saves the angle to the card, so the exact same view appears on every device and browser. Turn it off to rotate freely again.",

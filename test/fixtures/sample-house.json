@@ -1,0 +1,51 @@
+{
+  "format": "helios-home-model",
+  "version": 1,
+  "frontAzimuth": 180,
+  "anchor": [6, 5],
+  "materials": {
+    "render": "#eeeae0",
+    "brick": "#a4584a",
+    "joint": "#8a463a",
+    "tiles": "#5b5f66",
+    "glass": { "color": "#a9bac2", "opacity": 0.6 },
+    "frame": "#33302d",
+    "fence": "#b98d55",
+    "porchFloor": { "color": "#bdb8ae", "shaded": true }
+  },
+  "simplified": {
+    "footprint": [[0, 0], [12, 0], [12, 10], [0, 10]],
+    "height": 6,
+    "volumes": [
+      { "footprint": [[2, 3], [10, 3], [10, 9], [2, 9]], "height": 6 },
+      { "footprint": [[0, 0], [12, 0], [12, 0.2], [0, 0.2]], "height": 1 }
+    ]
+  },
+  "parts": [
+    {
+      "name": "walls", "shape": "extrusion", "plane": "xz",
+      "outline": [[2, 0], [10, 0], [10, 4], [6, 6], [2, 4]],
+      "from": 3, "to": 9, "material": "render",
+      "faces": { "top": null, "bottom": null, "front": "brick" },
+      "details": [
+        { "on": "front", "kind": "grid", "material": "joint", "area": [2, 0, 10, 6], "stepU": 0.5, "stepV": 0.25, "width": 0.02 },
+        { "on": "front", "kind": "rects", "material": "frame", "rects": [[3, 1, 4.5, 2.4], [7, 1, 8.5, 2.4]] },
+        { "on": "front", "kind": "rects", "material": "glass", "rects": [[3.1, 1.1, 4.4, 2.3], [7.1, 1.1, 8.4, 2.3]] }
+      ]
+    },
+    {
+      "name": "roof left", "shape": "polygon", "material": "tiles", "doubleSided": true,
+      "points": [[1.6, 2.6, 3.9], [6, 2.6, 6.1], [6, 9.4, 6.1], [1.6, 9.4, 3.9]],
+      "details": [{ "kind": "stripes", "material": "frame", "area": [1.6, 2.6, 6, 9.4], "along": "u", "step": 0.6, "width": 0.05 }]
+    },
+    {
+      "name": "roof right", "shape": "polygon", "material": "tiles", "doubleSided": true,
+      "points": [[10.4, 2.6, 3.9], [10.4, 9.4, 3.9], [6, 9.4, 6.1], [6, 2.6, 6.1]]
+    },
+    { "name": "porch", "shape": "box", "from": [4, 1.4, 0], "to": [8, 3, 0.2], "material": "porchFloor" },
+    { "name": "porch canopy", "shape": "box", "from": [4, 1.4, 2.6], "to": [8, 3, 2.8], "material": "render" },
+    { "name": "porch post", "shape": "box", "from": [4, 1.4, 0.2], "to": [4.2, 1.6, 2.6], "material": "fence" },
+    { "name": "porch post", "shape": "box", "from": [7.8, 1.4, 0.2], "to": [8, 1.6, 2.6], "material": "fence" },
+    { "name": "front wall", "shape": "box", "from": [0, 0, 0], "to": [12, 0.2, 1], "material": "render", "faces": { "bottom": null } }
+  ]
+}

@@ -227,6 +227,18 @@ Three passes turn raw tile rings into a scene that paints correctly:
 Walls are shaded by Lambert from the footprint's own winding: a face square on to
 the sun takes the lit tint, one turned away falls to the ambient (sky) tint.
 
+### Home model, `scene/home-model/`
+
+An optional detailed house (`home-model`) that stands in for the home prism. `source.ts`
+loads the file once per page, `format.ts` validates it, `place.ts` turns it into map
+coordinates and compiles it, `bsp.ts` holds the tree, `paint.ts` draws it and
+`surroundings.ts` clears the mapped footprint from under it. The house overlaps itself in
+ways no per-face depth can sort (a canopy over a wall, a balcony around a window), so its
+faces go into a binary space partition built once at load; each frame walks it from the
+eye, far to near, and draws every face followed by its own details. To the rest of the
+scene it is one block: `paintOrder()` places it by its simplified footprint, and
+`renderShadows()` casts its simplified volumes.
+
 ### Sun + shadows, `core/time/sun.ts`, `scene/sun-arc.ts`
 
 `core/time/sun.ts` computes the solar position (altitude / azimuth) and the

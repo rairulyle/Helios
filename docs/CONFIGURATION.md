@@ -71,7 +71,7 @@ The visual editor exposes every option below. Direct YAML editing also works.
 | `show-timeline` | boolean | `true` | Show the bottom timeline band and its period selector. |
 | `show-detail-panel` | boolean | `true` | Allow a chip's detail panel to open on tap. |
 | `show-sun-times` | boolean | `true` | Show the sunrise / sunset markers on the sun arc. |
-| `scene-zoom` | `1` / `1.5` / `2` / `3` / `4` / `6` / `8` | `1` | Magnifies the basemap, buildings and shadows around the home (a scene-space zoom, not a map zoom): `1` is the default rendering, the others draw them larger on screen. The sun, its arcs, the moon and the chips keep their card-fitted size. The basemap is CSS-scaled, so at `2` it reads a little softer; from `3` up the ground near the home is painted finer to stay sharp. |
+| `scene-zoom` | `1` / `1.5` / `2` / `3` / `4` / `6` / `8` | `1` | Magnifies the basemap, buildings and shadows around the home (a scene-space zoom, not a map zoom): `1` is the default rendering, the others draw them larger on screen. The sun, its arcs, the moon and the chips keep their card-fitted size. The basemap is CSS-scaled, so at `2` it reads a little softer; from `3` up the ground near the home is painted finer to stay sharp. The close levels are made for a [home model](#home-model). |
 
 ## Buildings + shadows
 
@@ -86,6 +86,54 @@ The visual editor exposes every option below. Direct YAML editing also works.
 | `building-color` | color | `grey` | Optional base tone for the surrounding buildings (an HA colour token or a hex). |
 | `shadows-enabled` | boolean | `true` | Master toggle for the cast ground shadows (projected from the building footprints). |
 | `shadow-opacity` | 0-1 | `0.32` | Opacity of the cast shadows. |
+
+## Home model
+
+Draws a detailed model of your house, from a JSON file, in place of the plain block. Without `home-model` nothing changes.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `home-model` | URL | *(none)* | Address of the model, e.g. `/local/helios/house.json` for a file saved as `/config/www/helios/house.json`. If it cannot be loaded or is not valid, the card logs one warning in the browser console naming the problem and draws the normal block. |
+| `home-model-rotation` | degrees | `0` | Turns the model clockwise, on top of its own `frontAzimuth`. |
+| `home-model-offset-east` | metres | `0` | Moves the model east (negative: west). |
+| `home-model-offset-north` | metres | `0` | Moves the model north (negative: south). |
+
+> Files under `/local/` can be opened by anyone who can reach your Home Assistant, **without logging in**. Keep the model to what is visible from outside.
+
+The mapped building the model stands on is removed. Where the map traced a row of houses as one outline, only the model's own lot is cut out and the rest of the row stays. `building-cluster-radius` and the home colour have no effect on a model.
+
+### File format
+
+Lengths are in metres. Standing on the street and looking at the house, **x** runs to the right, **y** runs away from you and **z** runs up, from the front left corner of the lot.
+
+| Field | Meaning |
+|---|---|
+| `format`, `version` | `"helios-home-model"` and `1`. |
+| `frontAzimuth` | Compass direction the front faces, in degrees clockwise from north (a house facing south: `180`). |
+| `anchor` | `[x, y]` of the point that sits on the Home Assistant home location. |
+| `materials` | Named colours: `"#rrggbb"`, or `{ "color", "opacity", "shaded" }`. A `shaded` material is never lit by the sun. |
+| `simplified` | `footprint` (an outline of `[x, y]` points) and `height`: what the card uses to place the house among its neighbours and to stand solar array markers on it. Optional `volumes`, each a `footprint` and `height`, cast the shadows instead. |
+| `parts` | The shapes, in any order. |
+
+A part is one of:
+
+| `shape` | Fields |
+|---|---|
+| `box` | `from` and `to`, two opposite corners `[x, y, z]`. |
+| `extrusion` | An `outline` in a `plane`, pulled `from` / `to` along the axis left over: `xy` upwards, `yz` sideways, `xz` front to back. |
+| `polygon` | `points`, a flat convex face of `[x, y, z]` points, visible from the side on which they run anticlockwise, or from both with `doubleSided`. |
+
+Every part has a `material`. Boxes and extrusions take `faces` to give a side another material, or `null` to leave out a side nobody sees: `front`, `back`, `left`, `right`, `top`, `bottom`. Keys the card does not know, such as a `name`, are ignored.
+
+`details` are flat patterns drawn on a part: windows, tiles, slats. Each has a `material`, the side it is `on` (not for a `polygon`) and a `kind`:
+
+| `kind` | Fields |
+|---|---|
+| `rects` | `rects`, a list of `[u0, v0, u1, v1]`. |
+| `stripes` | `area` `[u0, v0, u1, v1]`, `along` `u` or `v`, `step`, `width`. |
+| `grid` | Lines inside `area` every `stepU` and `stepV`, `width` thick. |
+
+`u` and `v` are the two model coordinates the side spans, not distances from its corner: `x, z` on the front and back, `y, z` on the left and right, `x, y` on the top and bottom. Details that would be under about 1.5 pixels on screen are skipped. [`test/fixtures/sample-house.json`](../test/fixtures/sample-house.json) is a small complete example.
 
 ## Data display
 

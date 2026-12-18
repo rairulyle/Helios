@@ -149,6 +149,11 @@ export const pl: Translations = {
     moonDisplayHidden: "Wyłączony",
     sceneZoom: "Zoom sceny",
     sceneZoomHint: "Powiększa mapę, budynki i cienie wokół domu: 1x to widok domyślny, 1,5x–8x pokazują je większe. Słońce, łuki i plakietki zachowują swój rozmiar.",
+    homeModel: "Model domu",
+    homeModelHint: "Adres modelu domu w formacie JSON, na przykład /local/helios/house.json, rysowanego zamiast prostej bryły. Pozostaw puste, aby zachować bryłę.",
+    homeModelRotation: "Obrót modelu (°)",
+    homeModelOffsetEast: "Przesunięcie modelu na wschód (m)",
+    homeModelOffsetNorth: "Przesunięcie modelu na północ (m)",
     lockRotation: "Zablokuj obrót",
     lockRotationHint:
       "Przeciągnij podgląd, aby obrócić i pochylić scenę do żądanego widoku, a następnie włącz tę opcję. Blokada zamraża ten widok (obracanie przeciąganiem i automatyczne obracanie w spoczynku zostają wyłączone) i zapisuje kąt w karcie, dzięki czemu dokładnie ten sam widok pojawia się na każdym urządzeniu i w każdej przeglądarce. Wyłącz ją, aby ponownie swobodnie obracać.",
