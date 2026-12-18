@@ -12,7 +12,7 @@
 
 import { pxPerMetreFor, lonLatToTile, type Ground, type GroundLevel } from './tiles';
 import type { SceneCamera } from './projection';
-import { GROUND_FADE_START, GROUND_LOD_LEVELS, GROUND_ZOOM, TILE_PX, type GroundLodLevel } from '../core/config/constants';
+import { GROUND_FADE_START, GROUND_FINE_MAX_PX, GROUND_LOD_FINE, GROUND_LOD_LEVELS, GROUND_ZOOM, TILE_PX, type GroundLodLevel } from '../core/config/constants';
 import { fetchGroundVector, type GroundFeature } from './ground-vector';
 import { mixHex } from '../core/render-kit/hex';
 
@@ -484,6 +484,22 @@ export function groundLevelGeometry(lat: number, level: GroundLodLevel): GroundL
         reachPx:    half * level.scale,
         fadeFromPx: level.fadeFromM > 0 ? level.fadeFromM * pxPerMetre : 0,
     };
+}
+
+//The levels a scene zoom is worth painting: the standard ladder, then the finer ones it has reached.
+export function groundLevelsFor(lat: number, zoom: number): readonly GroundLodLevel[]
+{
+    const fine = GROUND_LOD_FINE.filter((l) => zoom >= l.fromZoom);
+    if (fine.length === 0)
+    {
+        return GROUND_LOD_LEVELS;
+    }
+    const pxPerMetre = pxPerMetreFor(lat, GROUND_ZOOM);
+    return [...GROUND_LOD_LEVELS, ...fine.map(({ reachM, fadeFromM, scale }) =>
+    {
+        const fit = Math.min(1, (GROUND_FINE_MAX_PX / 2 - 1) * scale / (reachM * pxPerMetre));
+        return { reachM: reachM * fit, fadeFromM: fadeFromM * fit, scale };
+    })];
 }
 
 //Build the basemap canvases for a home position. Never rejects: a tile outage yields a blank themed fill (the

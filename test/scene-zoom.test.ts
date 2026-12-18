@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { sceneZoom } from '../src/core/config/helios-config';
 import { SceneCamera } from '../src/scene/projection';
+import { clusterLift } from '../src/scene/hud-layout';
 
 describe('sceneZoom', () =>
 {
@@ -8,13 +9,18 @@ describe('sceneZoom', () =>
     {
         expect(sceneZoom(undefined)).toBe(1);
         expect(sceneZoom({} as any)).toBe(1);
-        expect(sceneZoom({ 'scene-zoom': 3 } as any)).toBe(1);
+        expect(sceneZoom({ 'scene-zoom': 5 } as any)).toBe(1);
         expect(sceneZoom({ 'scene-zoom': 'big' } as any)).toBe(1);
         expect(sceneZoom({ 'scene-zoom': null } as any)).toBe(1);
     });
 
-    it('accepts the three levels as numbers or as the editor\'s strings', () =>
+    it('accepts every level as a number or as the editor\'s string', () =>
     {
+        [1, 1.5, 2, 3, 4, 6, 8].forEach((z) =>
+        {
+            expect(sceneZoom({ 'scene-zoom': z } as any)).toBe(z);
+            expect(sceneZoom({ 'scene-zoom': String(z) } as any)).toBe(z);
+        });
         expect(sceneZoom({ 'scene-zoom': 1.5 } as any)).toBe(1.5);
         expect(sceneZoom({ 'scene-zoom': 2 } as any)).toBe(2);
         expect(sceneZoom({ 'scene-zoom': '1.5' } as any)).toBe(1.5);
@@ -52,5 +58,18 @@ describe('SceneCamera under a zoom', () =>
     {
         expect(cam(1.5).groundTransform(100, 100).transform.endsWith(' scale(1.5)')).toBe(true);
         expect(cam(2).groundTransform(100, 100).transform.endsWith(' scale(2)')).toBe(true);
+    });
+});
+
+describe('the chip cluster under a zoom', () =>
+{
+    it('lifts exactly as before up to 2x', () =>
+    {
+        [1, 1.5, 2].forEach((z) => expect(clusterLift(z, 1, 200, 60)).toBe(28 * z));
+    });
+
+    it('never carries the top chip off the card on a close view', () =>
+    {
+        [3, 4, 6, 8].forEach((z) => expect(300 - clusterLift(z, 1, 300, 60) - 60).toBeGreaterThanOrEqual(48));
     });
 });

@@ -364,7 +364,7 @@ export function moonDisplay(config: HeliosConfig | undefined): MoonDisplay
     const v = config?.['moon-display'];
     return v === 'always' || v === 'hidden' ? v : 'night';
 }
-//Scene magnification: 1 (the default, no magnification), 1.5 or 2. Multiplies the camera's px-per-metre, so the
+//Scene magnification: 1 (the default, no magnification) up to 8. Multiplies the camera's px-per-metre, so the
 //basemap, buildings and shadows grow around the home; the sun/moon arcs, discs and chips stay card-sized (the arc
 //scale probe measures projected px per metre and compensates). Accepts a number or a numeric string (the editor's
 //select emits strings); anything else falls back to 1.

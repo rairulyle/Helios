@@ -123,11 +123,12 @@ painter's-algorithm sorting and label fading.
 
 ### Scene zoom
 
-`scene-zoom` (1 / 1.5 / 2) multiplies the camera's px-per-metre (`SceneCamera.pxPerMetre`,
+`scene-zoom` (1 to 8) multiplies the camera's px-per-metre (`SceneCamera.pxPerMetre`,
 `renderer.setZoom`). Everything projected through the camera grows with it: the
-buildings, the shadows, the horizon ridge, and the basemap canvas, which is painted
-once at the base scale and gets a matching `scale()` in its CSS transform (the
-compat `projected` path re-projects through the same camera). The HUD does not:
+buildings, the shadows, the horizon ridge, and the basemap canvases, which are painted
+once and get a matching `scale()` in their CSS transform (the compat `projected`
+path re-projects through the same camera). From 3x up `groundLevelsFor()` adds smaller,
+finer canvases around the home. The HUD does not:
 `_sunArcScale()` probes the projected px per metre and sizes the sun/moon arcs in
 metres to fit the card, so the arcs, discs and chip cluster keep their on-screen
 size while the neighbourhood zooms in under them. Default 1 applies no

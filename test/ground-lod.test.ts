@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { groundLevelGeometry } from '../src/scene/ground-render';
+import { groundLevelGeometry, groundLevelsFor } from '../src/scene/ground-render';
 import { pxPerMetreFor } from '../src/scene/tiles';
-import { GROUND_LOD_LEVELS, GROUND_LOD_FLAT, GROUND_REACH_M, MAX_DISPLAY_RADIUS_M } from '../src/core/config/constants';
+import { GROUND_LOD_LEVELS, GROUND_LOD_FLAT, GROUND_FINE_MAX_PX, GROUND_REACH_M, MAX_DISPLAY_RADIUS_M } from '../src/core/config/constants';
 
 //The ladder is checked as geometry, without a canvas: what each level allocates, that its pixel grid nests in the
 //finest one, and that the far edge is never short of what the card lets a user display.
@@ -73,5 +73,24 @@ describe('ground levels of detail', () =>
         //the ladder covers 300 and still spends less.
         expect(bytes(44.1)).toBeLessThan(former / 3);
         expect(bytes(60)).toBeLessThan(former * 0.7);
+    });
+
+    it('paints the same ladder as ever up to a 2x scene zoom', () =>
+    {
+        [1, 1.5, 2].forEach((zoom) => expect(groundLevelsFor(44.1, zoom)).toBe(GROUND_LOD_LEVELS));
+    });
+
+    it('adds finer levels for a close view, each bounded in size at every latitude', () =>
+    {
+        expect([3, 4, 6, 8].map((zoom) => groundLevelsFor(44.1, zoom).length)).toEqual([4, 5, 6, 6]);
+        [0, 44.1, 60, 70].forEach((lat) =>
+        {
+            const fine = groundLevelsFor(lat, 8).slice(GROUND_LOD_LEVELS.length).map((l) => groundLevelGeometry(lat, l));
+            fine.forEach((g) =>
+            {
+                expect(g.size).toBeLessThanOrEqual(GROUND_FINE_MAX_PX);
+                expect(g.fadeFromPx).toBeLessThan(g.reachPx);
+            });
+        });
     });
 });

@@ -24,10 +24,10 @@ interface Parked
 let _parked: Parked | null = null;
 
 //Identity of a ground: the home it was painted around, the raster path (GPU / CPU) its canvases took, and whether
-//it was built as the levels of detail or as the single flat canvas of the projected path.
-export function groundPoolKey(lat: number, lon: number, cpuRaster: boolean, flat = false): string
+//it was built as the levels of detail (and how many) or as the single flat canvas of the projected path.
+export function groundPoolKey(lat: number, lon: number, cpuRaster: boolean, flat = false, levels = 0): string
 {
-    return `${lat.toFixed(6)},${lon.toFixed(6)}|${cpuRaster ? 'cpu' : 'gpu'}|${flat ? 'flat' : 'lod'}`;
+    return `${lat.toFixed(6)},${lon.toFixed(6)}|${cpuRaster ? 'cpu' : 'gpu'}|${flat ? 'flat' : `lod${levels}`}`;
 }
 
 //Empty every canvas so the browser releases their backing stores now, and take every node out of the tree.

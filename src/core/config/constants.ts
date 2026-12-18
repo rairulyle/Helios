@@ -21,7 +21,7 @@ export const MIN_DISPLAY_RADIUS_M     = 0;
 export const MAX_DISPLAY_RADIUS_M     = 250;
 //Scene magnification (`scene-zoom`): the camera's px-per-metre is multiplied by it, so the ground, the buildings
 //and the shadows grow around the home while the HUD (arc, discs, chips) keeps its card-fitted size. 1 = as-is.
-export const SCENE_ZOOM_LEVELS = [1, 1.5, 2] as const;
+export const SCENE_ZOOM_LEVELS = [1, 1.5, 2, 3, 4, 6, 8] as const;
 export const DEFAULT_SCENE_ZOOM = 1;
 export const DEFAULT_BUILDING_OPACITY          = 0.5;   //ghost surround; home stays 1.0
 export const DEFAULT_BUILDING_CLUSTER_RADIUS_M = 0;     //0 = single-polygon home detection
@@ -251,6 +251,15 @@ export const GROUND_LOD_LEVELS: readonly GroundLodLevel[] = [
     { reachM: 210,            fadeFromM: 160, scale: 2 },
     { reachM: 100,            fadeFromM: 70,  scale: 1 },
 ];
+//Finer levels painted only from a given scene zoom up, where the finest one above would show its pixels. Each
+//covers no more than the card can frame at that zoom, which keeps the whole set under 20 MB at mid latitudes.
+export const GROUND_LOD_FINE: readonly (GroundLodLevel & { fromZoom: number })[] = [
+    { reachM: 75, fadeFromM: 55, scale: 1 / 2, fromZoom: 3 },
+    { reachM: 45, fadeFromM: 32, scale: 1 / 4, fromZoom: 4 },
+    { reachM: 22, fadeFromM: 15, scale: 1 / 8, fromZoom: 6 },
+];
+//Towards the poles a metre spans more pixels: a fine level gives up reach rather than grow past this side.
+export const GROUND_FINE_MAX_PX = 2048;
 //The compat `projected` path repaints one card-sized canvas per camera move, so it paints a single level.
 export const GROUND_LOD_FLAT: readonly GroundLodLevel[] = [{ reachM: GROUND_REACH_M, fadeFromM: 0, scale: 1 }];
 export const EARTH_CIRCUMFERENCE_M = 40075016.686;

@@ -9,7 +9,7 @@
 
 import { SceneCamera } from './projection';
 import { pxPerMetreFor, type Ground } from './tiles';
-import { buildVectorGround, GROUND_LAYER_KEYS, type GroundStyle, type GroundPalette, type VectorGround } from './ground-render';
+import { buildVectorGround, groundLevelsFor, GROUND_LAYER_KEYS, type GroundStyle, type GroundPalette, type VectorGround } from './ground-render';
 import { groundPoolKey, offerGround, takeGround } from './ground-pool';
 import { renderBuildings, renderShadows, type Building, type ScenePalette, type HomeAppearance } from './buildings';
 import { SceneSvgLayers, type SceneDocument, type SceneNode } from './scene-dom';
@@ -267,6 +267,7 @@ export class SceneRenderer
     private _lastScenePose = '';
     //Home latitude of the current ground, so setZoom can rebuild pxPerMetre without a setLocation.
     private _lat = 0;
+    private _lon = 0;
     //Bumped by setBuildings/setPalette so the pose guard rebuilds when the scene DATA (not just the pose) changes.
     private _sceneRev = 0;
     //Ground render path, decided once per device (see groundMode): 'normal' / 'transform' both use the CSS 3D
@@ -380,24 +381,30 @@ export class SceneRenderer
     }
 
     //Scene magnification (`scene-zoom`): scales the camera and re-keys the pose guards so the next frame repaints
-    //the buildings/shadows and, on the compat path, the projected ground. The basemap canvas itself is untouched:
-    //the normal path scales it in groundTransform, the projected path re-projects through the camera.
+    //the buildings/shadows and, on the compat path, the projected ground. The normal path scales the basemap
+    //canvases in groundTransform and only rebuilds them when the zoom calls for finer ones, or no longer does.
     public setZoom(zoom: number): void
     {
         if (zoom === this.camera.zoom)
         {
             return;
         }
+        const levels = groundLevelsFor(this._lat, this.camera.zoom).length;
         this.camera.zoom       = zoom;
         this.camera.pxPerMetre = pxPerMetreFor(this._lat) * zoom;
         this._projectedPose    = '';
         this._lastScenePose    = '';
+        if (this._groundStyleCur && this._groundMode !== 'projected' && groundLevelsFor(this._lat, zoom).length !== levels)
+        {
+            void this.setLocation(this._lat, this._lon, this._groundStyleCur);
+        }
         this.scheduleRedraw();
     }
 
     public async setLocation(lat: number, lon: number, style: GroundStyle): Promise<void>
     {
         this._lat = lat;
+        this._lon = lon;
         this.camera.pxPerMetre = pxPerMetreFor(lat) * this.camera.zoom;
         const token = ++this._groundToken;
         //Any compat mode ('transform' or 'projected') backs the ground canvases on the CPU (willReadFrequently) to
@@ -405,7 +412,8 @@ export class SceneRenderer
         //projected path repaints one card-sized canvas per camera move, so it builds the single flat level.
         const cpuRaster = this._groundMode !== 'normal';
         const flat      = this._groundMode === 'projected';
-        const key       = groundPoolKey(lat, lon, cpuRaster, flat);
+        const levels    = flat ? GROUND_LOD_FLAT : groundLevelsFor(lat, this.camera.zoom);
+        const key       = groundPoolKey(lat, lon, cpuRaster, flat, levels.length);
         //A ground released moments ago by the renderer this one replaces (see parkGround) is adopted as is: no
         //fetch, no decode, no paint, the map is there for the first frame. Repainted from its cached features
         //only when it was painted for another style or grade, or when the browser purged its pixels meanwhile.
@@ -423,7 +431,7 @@ export class SceneRenderer
         }
         else
         {
-            built = await buildVectorGround(lat, lon, style, this._groundAltitude, undefined, cpuRaster, flat ? GROUND_LOD_FLAT : GROUND_LOD_LEVELS);
+            built = await buildVectorGround(lat, lon, style, this._groundAltitude, undefined, cpuRaster, levels);
             if (!this._alive || token !== this._groundToken)
             {
                 //Superseded while the tiles loaded: park the fresh ground rather than drop it.

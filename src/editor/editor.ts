@@ -1313,7 +1313,11 @@ export class HeliosCardEditor extends LitElement
                 ${this._renderSelect('scene-zoom', t.editor.sceneZoom,
         [{ value: '1',   label: '1x' },
             { value: '1.5', label: '1.5x' },
-            { value: '2',   label: '2x' }], '1',
+            { value: '2',   label: '2x' },
+            { value: '3',   label: '3x' },
+            { value: '4',   label: '4x' },
+            { value: '6',   label: '6x' },
+            { value: '8',   label: '8x' }], '1',
         t.editor.sceneZoomHint)}
                 ${this._renderToggle('weather-enabled', t.editor.weatherEnabled, t.editor.weatherEnabledHint, undefined, undefined, true)}
                 ${this._renderToggle('auto-hide-ui', t.editor.noUiMode, t.editor.noUiModeHint)}

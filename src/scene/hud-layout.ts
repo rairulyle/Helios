@@ -46,3 +46,12 @@ export function steppedArcScale(minDim: number): number
     }
     return 1.0 + (MAX - 1.0) * (minDim - FLOOR) / (TOP - FLOOR);
 }
+
+//How far the chip cluster floats above the home's ground point (px). It follows the scene zoom so the pill keeps
+//clearing the roof it stands over, until a close view would carry the top chip off the card: from there it stops.
+export function clusterLift(zoom: number, liftScale: number, homeY: number, stackGapPx: number): number
+{
+    const TOP_MARGIN_PX = 48;
+    const lift = 28 * liftScale * zoom;
+    return zoom <= 2 ? lift : Math.min(lift, Math.max(56 * liftScale, homeY - stackGapPx - TOP_MARGIN_PX));
+}

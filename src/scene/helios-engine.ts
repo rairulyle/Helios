@@ -11,7 +11,7 @@ import type { Point } from '../core/render-kit/geometry';
 import type { ArrayScene } from '../hud/hud';
 import { defaultGroundPalette, GROUND_LAYER_KEYS, type GroundStyle, type GroundLayerKey } from './ground-render';
 import { resolveWeatherAtTime } from '../data/weather-resolve';
-import { clusterScaleRamp, steppedArcScale } from './hud-layout';
+import { clusterScaleRamp, clusterLift, steppedArcScale } from './hud-layout';
 import { sunSpherePoint, moonSpherePoint, daylightRamp, horizonSpherePoint } from './sun-arc';
 import { buildTimeSamples, timeSamplesEqual, nearestSampleAt, type TimeSample } from '../core/nearest-series';
 import { fetchHorizonProfile, horizonAltAt, horizonPeak, HORIZON_MIN_PEAK_DEG, type HorizonProfile } from '../data/sources/horizon';
@@ -1772,7 +1772,7 @@ export class HeliosEngine
         //The cluster centres on the home pill (the chips' orbit hub), lifted modestly off the ground point
         //so it sits over the building body; liftScale lets a kiosk canvas breathe.
         //Lifted with the scene zoom too: the home prism grows with the zoom, so the pill keeps clearing its roof.
-        const CLUSTER_LIFT_PX = 28 * liftScale * (this._renderer?.camera.zoom ?? 1);
+        const CLUSTER_LIFT_PX = clusterLift(this._renderer.camera.zoom, liftScale, home.y, CHIP_STACK_GAP_PX);
         const clusterY = home.y - CLUSTER_LIFT_PX;
         const pvX = home.x;
         //PV sits at exactly twice the home->battery vertical gap (battery is at CHIP_STACK_GAP_PX / 2 above the
@@ -1849,7 +1849,8 @@ export class HeliosEngine
             const D          = Math.PI / 180;
             const mPerDegLat = METRES_PER_DEGREE;
             const mPerDegLon = METRES_PER_DEGREE * Math.cos(this.homeLat * D);
-            const PROBE_M    = 60;
+            //Pulled in under a close view, where 60 m would reach past the camera's near plane.
+            const PROBE_M    = 60 / Math.max(1, zoom / 2);
             const home = this._projectScenePoint(this.homeLon, this.homeLat, 0);
             if (home)
             {
