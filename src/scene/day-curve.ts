@@ -73,6 +73,8 @@ export interface DayCurveData
     //The sun arc's ground radius, so the track lands exactly under the arc. Comes from the engine (it owns the arc
     //scale) and moves with the card's size, which is why it travels with the data.
     radiusM:  number;
+    //Height of the plane the track lies on, from the same place: the roof under a home model, else the ground.
+    baseM?:   number;
     //0 .. 1 of the day written on. The day writes itself round from its own midnight, so the sweep IS the day
     //running, not an effect laid over it.
     sweep:    number;
@@ -80,7 +82,7 @@ export interface DayCurveData
 
 //What a caller upstream of the engine can know: everything but the radius, which the engine stamps on from the
 //arc scale.
-export type DayCurveInput = Omit<DayCurveData, 'radiusM'>;
+export type DayCurveInput = Omit<DayCurveData, 'radiusM' | 'baseM'>;
 
 //The live sun, in degrees, as the renderer holds it.
 export interface CurveSun
@@ -167,12 +169,12 @@ function splineSpan(pts: [number, number][], i: number, closed: boolean, ok?: (k
 //depth alone. Height is excluded here on purpose - it would tilt the near/far test and cut the track off its own
 //crossing with the house.
 interface GroundPoint { x: number; y: number; depth: number; }
-function projectGround(camera: SceneCamera, base: SunTrackPoint[], radiusM: number): GroundPoint[]
+function projectGround(camera: SceneCamera, base: SunTrackPoint[], radiusM: number, baseM: number): GroundPoint[]
 {
     return base.map((b) =>
     {
-        const g = camera.project3(radiusM * b.e, radiusM * b.n, 0);
-        return { x: g.x, y: g.y, depth: g.depth };
+        const g = camera.project3(radiusM * b.e, radiusM * b.n, baseM);
+        return { x: g.x, y: g.y, depth: camera.project3(radiusM * b.e, radiusM * b.n, 0).depth };
     });
 }
 
@@ -180,14 +182,14 @@ function projectGround(camera: SceneCamera, base: SunTrackPoint[], radiusM: numb
 //runs unbroken through the day whatever happened on it, but a slot the strand never covered has no height to draw,
 //and drawing it at zero would put a flat line along the ground and call it a measurement of nothing.
 interface TopPoint { x: number; y: number; has: boolean; up: number; }
-function projectStrandTops(camera: SceneCamera, strand: DayStrand, base: SunTrackPoint[], radiusM: number, rise: number): TopPoint[]
+function projectStrandTops(camera: SceneCamera, strand: DayStrand, base: SunTrackPoint[], radiusM: number, rise: number, baseM: number): TopPoint[]
 {
     return base.map((b, s) =>
     {
         const v   = strand.values[s];
         const has = v !== null && isFinite(v);
         const up  = has ? Math.max(0, Math.min(1, (v as number) / strand.peak)) * rise : 0;
-        const t   = camera.project3(radiusM * b.e, radiusM * b.n, up);
+        const t   = camera.project3(radiusM * b.e, radiusM * b.n, baseM + up);
         return { x: t.x, y: t.y, has, up };
     });
 }
@@ -370,7 +372,7 @@ function addSunBeads(scene: DayCurveScene, camera: SceneCamera, curve: DayCurveD
     const az  = sun.azimuth  * DEG;
     const east  = curve.radiusM * Math.cos(alt) * Math.sin(az);
     const north = curve.radiusM * Math.cos(alt) * Math.cos(az);
-    const sunP   = camera.project3(east, north, curve.radiusM * Math.sin(alt));
+    const sunP   = camera.project3(east, north, (curve.baseM ?? 0) + curve.radiusM * Math.sin(alt));
     const ground = camera.project3(east, north, 0);
     const pass = ground.depth > 0 ? scene.near : scene.far;
 
@@ -431,10 +433,11 @@ export function renderDayCurve(camera: SceneCamera, curve: DayCurveData, sun: Cu
     const scene: DayCurveScene = { far: mkPass(), near: mkPass() };
 
     const rise    = curve.radiusM * DAY_CURVE_HEIGHT_FRAC;
-    const ground  = projectGround(camera, curve.base, curve.radiusM);
+    const baseM   = curve.baseM ?? 0;
+    const ground  = projectGround(camera, curve.base, curve.radiusM, baseM);
     const near01  = nearnessOf(ground.map((g) => g.depth));
     const bots    = ground.map((g) => [g.x, g.y] as [number, number]);
-    const stTops  = strands.map((st) => projectStrandTops(camera, st, curve.base, curve.radiusM, rise));
+    const stTops  = strands.map((st) => projectStrandTops(camera, st, curve.base, curve.radiusM, rise, baseM));
     //How far round the day the sweep has reached. Slots past it are not drawn at all, so the curve arrives by being
     //written rather than by fading up: the lines, the scaffolding and the risers all appear together, in order.
     const reached = curve.sweep >= 1 ? slots : curve.sweep * slots;
