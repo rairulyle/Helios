@@ -8,7 +8,8 @@ import { modelToMap, placeHomeModel } from '../src/scene/home-model/place';
 import { homeModelBuilding, shadowCasters } from '../src/scene/home-model/home';
 import { loadHomeModel } from '../src/scene/home-model/source';
 import { clearHomeLot } from '../src/scene/home-model/surroundings';
-import { eyePosition, renderHomeModel, type ModelLight } from '../src/scene/home-model/paint';
+import { groundTint } from '../src/scene/ground-render';
+import { eyePosition, homeTint, renderHomeModel, type ModelLight } from '../src/scene/home-model/paint';
 import { planeSide, walkBsp, type ModelFace, type Vec3 } from '../src/scene/home-model/bsp';
 import { SceneCamera } from '../src/scene/projection';
 
@@ -215,6 +216,15 @@ describe('home model paint order', () =>
         const front = (sunAzimuth: number): string =>
             renderHomeModel(camera(0), placed, { ...NOON, sunAzimuth, sunAltitude: 30 }, 1).find((s) => s.tag === 'polygon')!.fill;
         expect(front(180)).not.toBe(front(0));
+    });
+
+    it('is as dark as the ground around it at night, not darker', () =>
+    {
+        const rgb = (altitude: number): number[] => homeTint('#e0dccf', altitude, 1).match(/\d+/g)!.slice(0, 3).map(Number);
+        const hex = (value: string): number[] => [1, 3, 5].map((i) => parseInt(value.slice(i, i + 2), 16));
+        expect(rgb(-30)).toEqual(hex(groundTint('#e0dccf', -30)));
+        //No jump where the daytime tint takes over.
+        [0, 6].forEach((at) => rgb(at - 0.01).forEach((v, i) => expect(Math.abs(v - rgb(at + 0.01)[i])).toBeLessThan(2)));
     });
 });
 

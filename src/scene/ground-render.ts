@@ -134,7 +134,7 @@ function addPath(path: Path2D, f: GroundFeature, toPx: (lon: number, lat: number
 
 //Grade one colour by sun altitude, the scene's whole day/night atmosphere: cool +
 //dark-but-readable at night, violet twilight, warm golden hour, sunlit lift at midday. Milder than the buildings.
-function groundTint(base: string, altitude: number): string
+export function groundTint(base: string, altitude: number): string
 {
     const night = mixHex(base, '#0e1420', 0.62);
     const dusk  = mixHex(base, '#2a2445', 0.45);

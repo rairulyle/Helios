@@ -1,8 +1,9 @@
 import { DEG, PERSPECTIVE, SHADOW_FADE_DEG } from '../../core/config/constants';
-import { gradeColor, tintedRgba } from '../../core/render-kit/colors';
-import { mixHex } from '../../core/render-kit/hex';
+import { buildingColor, gradeColor, tintedRgba } from '../../core/render-kit/colors';
+import { hexByte, mixHex } from '../../core/render-kit/hex';
 import { cardClipRect, clipPolygon, clipSegment, pointsAttr, type Point } from '../../core/render-kit/geometry';
 import type { SceneShape } from '../buildings';
+import { groundTint } from '../ground-render';
 import type { SceneCamera } from '../projection';
 import { dot, walkBsp, type ModelDetail, type ModelFace, type Vec3 } from './bsp';
 import type { Paint, PlacedHomeModel } from './place';
@@ -23,6 +24,8 @@ const SHADE_UP   = 0.2;
 const SHADE_WALL = 0.33;
 const SHADE_DOWN = 0.48;
 const SHADE_LIT  = 0.02;
+//Share of that shading left at night, when no side of the house is brighter than another.
+const NIGHT_SHADE = 0.5;
 //A model squashed flat by the rise animation has no height left to order faces by.
 const MIN_GROWTH = 1e-3;
 
@@ -39,13 +42,28 @@ export function eyePosition(cam: SceneCamera): Vec3
     ];
 }
 
+//Below the horizon the house takes the ground's tint: the plain home block is dimmed much further, down to a
+//silhouette, which hides everything a detailed model is made of.
+export function homeTint(hex: string, altitude: number, opacity: number): string
+{
+    if (altitude >= 6)
+    {
+        return tintedRgba(hex, altitude, opacity);
+    }
+    const tint = altitude < 0
+        ? groundTint(hex, altitude)
+        : mixHex(groundTint(hex, 0), buildingColor(hex, 6), altitude / 6);
+    return `rgba(${hexByte(tint, 1)},${hexByte(tint, 3)},${hexByte(tint, 5)},${opacity})`;
+}
+
 function paintColor({ material, normal }: Paint, light: ModelLight, toSun: Vec3, sunFade: number): string
 {
     const base  = gradeColor(material.color, light.saturate, light.brightness);
     const up    = normal[2];
     const shade = SHADE_WALL + (up > 0 ? (SHADE_UP - SHADE_WALL) * up : (SHADE_WALL - SHADE_DOWN) * up);
+    const night = 1 - (1 - NIGHT_SHADE) * Math.max(0, Math.min(1, -light.sunAltitude / 8));
     const lit   = material.shaded ? 0 : Math.max(0, dot(normal, toSun)) * sunFade;
-    return tintedRgba(mixHex(base, '#000000', shade + (SHADE_LIT - shade) * lit), light.sunAltitude, material.opacity);
+    return homeTint(mixHex(base, '#000000', shade * night + (SHADE_LIT - shade) * lit), light.sunAltitude, material.opacity);
 }
 
 const _colors = new WeakMap<PlacedHomeModel, { key: string; colors: string[] }>();
