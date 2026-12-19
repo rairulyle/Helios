@@ -73,18 +73,48 @@ export interface SceneChrome
 }
 
 const CHIP_HALF_HEIGHT_PX = 13;
+const CHIP_WIDTH_PX       = 106;
 
-//The chip cluster pinned to the top of the card, clear of a detailed home: the y of its home pill, and of the edge
-//under its last row. Rows are half a stack gap apart, in the order the cluster always has.
-export function pinnedCluster({ pv, side, groups }: ChipRows, stackGapPx: number): { homeY: number; bottom: number }
+//The chip cluster pinned to the top of the card, clear of a detailed home, in px from the card's top and centre.
+export interface PinnedCluster
 {
-    const TOP_PX   = 16;
-    const rowPx    = stackGapPx / 2;
-    const above    = pv ? 2 : side ? 1 : 0;
-    const below    = groups === 0 ? 0 : groups === 2 ? 1 : 2;
-    const homeY    = TOP_PX + CHIP_HALF_HEIGHT_PX + above * rowPx;
-    return { homeY, bottom: homeY + below * rowPx + CHIP_HALF_HEIGHT_PX };
+    pvY:    number;
+    sideY:  number;
+    homeY:  number;
+    sideX:  number;
+    //The edge under its last row.
+    bottom: number;
+    //Solar, grid and battery share the top row instead of standing in two.
+    inRow:  boolean;
 }
+
+//Rows are half a stack gap apart, in the order the cluster always has. Where the space under them is wider than it is
+//high, the height is what keeps the house small, so the three chips above the home pill move into one row.
+export function pinnedCluster({ pv, side, groups }: ChipRows, stackGapPx: number, sideX: number, width: number, chipsTop: number): PinnedCluster
+{
+    const TOP_PX   = 16 + CHIP_HALF_HEIGHT_PX;
+    const MIN_ROW_WIDTH_PX = 280;
+    const rowPx    = stackGapPx / 2;
+    const below    = (groups === 0 ? 0 : groups === 2 ? 1 : 2) * rowPx + CHIP_HALF_HEIGHT_PX;
+    const stackedY = TOP_PX + (pv ? 2 : side ? 1 : 0) * rowPx;
+    const inRow    = pv && side && width >= MIN_ROW_WIDTH_PX && chipsTop - stackedY - below < width;
+    //A little more than the usual row, for the lines from the outer chips to turn into the home pill.
+    const homeY    = inRow ? TOP_PX + rowPx * 1.2 : stackedY;
+    return {
+        pvY:    inRow ? TOP_PX : homeY - stackGapPx,
+        sideY:  inRow ? TOP_PX : homeY - rowPx,
+        homeY,
+        sideX:  inRow ? Math.max(sideX, rowChipWidth(width) + ROW_GAP_PX) : sideX,
+        bottom: homeY + below,
+        inRow,
+    };
+}
+
+const ROW_GAP_PX    = 6;
+const ROW_MARGIN_PX = 8;
+
+//Three chips side by side, kept in step with .chips-in-row in the card's CSS.
+const rowChipWidth = (width: number): number => Math.min(CHIP_WIDTH_PX, (width - 2 * (ROW_MARGIN_PX + ROW_GAP_PX)) / 3);
 
 export interface Box
 {

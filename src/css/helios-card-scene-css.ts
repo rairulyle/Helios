@@ -186,6 +186,19 @@ export const heliosCardStyles = css`
         text-rendering: geometricPrecision;
         -webkit-font-smoothing: antialiased;
     }
+    /*  Solar, grid and battery side by side: three chips, two 6 px gaps and 8 px to each edge of the card, the same
+        sum as rowChipWidth in scene/hud-layout.ts. Every chip follows, so they stay one size. */
+    .chips-in-row .pv-pct-label,
+    .chips-in-row .battery-pct-label,
+    .chips-in-row .grid-label,
+    .chips-in-row .group-label,
+    .chips-in-row .solar-pct-label,
+    .chips-in-row .home-pill,
+    .chips-in-row .helios-corner-chip
+    {
+        width: min(106px, calc((100cqi - 28px) / 3));
+        padding: 3px 4px;
+    }
 
     /*  Shared per-chip state for the four value chips (PV, battery, grid, monitoring group): same tier,
         centred, click-through, ink-coloured text. Only the border colour differs, set per chip below. */

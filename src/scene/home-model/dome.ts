@@ -27,6 +27,8 @@ export interface DomeHome
 const EDGE_PX     = 10;
 //How far past the house's furthest corner the dome reaches, card permitting.
 const CLEARANCE   = 1.3;
+//And how far it has to reach for the path to stay out of the walls: `scene-zoom: fit` leaves that much room.
+const LEAST_CLEARANCE = 1.09;
 //The dome gives up this much of its radius to stay on the card, so a view too close to hold it still shows a sun.
 const MIN_SHRINK  = 0.4;
 //The part of the roof's height the dome keeps while it widens: the sun has to go around the house, but also over it.
@@ -46,15 +48,16 @@ function skyBounds(cam: SceneCamera, { scale, stretch }: SkyDome): Area
     return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) };
 }
 
-//The dome over `home` when the house is centred in `free`: at least as wide as the card-fitted `scale`, wider to
-//go around the house, and inside `card` at every bearing, so it never changes size as the scene turns.
-export function homeDome(cam: SceneCamera, scale: number, home: DomeHome, free: Area, card: Area): SkyDome
+const reachOf = (home: DomeHome): number => Math.max(...home.footprint.map(([e, n]) => Math.hypot(e, n)));
+const raised  = (scale: number, riseM: number): SkyDome => ({ scale, stretch: 1 + riseM / (SUN_ARC_RADIUS_M * scale) });
+
+//Whether a dome stays on the card at every bearing, the house centred in `free`.
+function cardHolds(turn: SceneCamera[], home: DomeHome, free: Area, card: Area): (dome: SkyDome) => boolean
 {
-    const turn    = fullTurn(cam.tiltDeg, cam.pxPerMetre);
     const anchors = turn.map((at) => centredAnchor(at, home.extent, free));
     const xs      = anchors.map((a) => a.x);
     const ys      = anchors.map((a) => a.y);
-    const onCard  = (dome: SkyDome): boolean =>
+    return (dome) =>
     {
         const sky = skyBounds(turn[0], dome);
         return Math.min(...xs) + sky.left >= card.left + EDGE_PX
@@ -62,10 +65,19 @@ export function homeDome(cam: SceneCamera, scale: number, home: DomeHome, free: 
             && Math.min(...ys) + sky.top >= card.top + EDGE_PX
             && Math.max(...ys) + sky.bottom <= card.bottom - EDGE_PX;
     };
-    const reachM = Math.max(...home.footprint.map(([e, n]) => Math.hypot(e, n)));
-    const wanted = Math.max(scale, reachM * CLEARANCE / SUN_ARC_RADIUS_M);
+}
+
+//Whether the sun path has room to go around the house on this card.
+export const skyClears = (turn: SceneCamera[], home: DomeHome, free: Area, card: Area): boolean =>
+    cardHolds(turn, home, free, card)(raised(reachOf(home) * LEAST_CLEARANCE / SUN_ARC_RADIUS_M, home.height * LEAST_RISE));
+
+//The dome over `home` when the house is centred in `free`: at least as wide as the card-fitted `scale`, wider to
+//go around the house, and inside `card` at every bearing, so it never changes size as the scene turns.
+export function homeDome(cam: SceneCamera, scale: number, home: DomeHome, free: Area, card: Area): SkyDome
+{
+    const onCard = cardHolds(fullTurn(cam.tiltDeg, cam.pxPerMetre), home, free, card);
+    const wanted = Math.max(scale, reachOf(home) * CLEARANCE / SUN_ARC_RADIUS_M);
     const least  = scale * MIN_SHRINK;
-    const raised = (s: number, riseM: number): SkyDome => ({ scale: s, stretch: 1 + riseM / (SUN_ARC_RADIUS_M * s) });
     const widest = largest(least, wanted, (s) => onCard(raised(s, home.height * LEAST_RISE)));
     return raised(widest, largest(0, home.height, (riseM) => onCard(raised(widest, riseM))));
 }

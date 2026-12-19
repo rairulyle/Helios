@@ -11,8 +11,8 @@ import type { Point } from '../core/render-kit/geometry';
 import type { ArrayScene } from '../hud/hud';
 import { defaultGroundPalette, GROUND_LAYER_KEYS, type GroundStyle, type GroundLayerKey } from './ground-render';
 import { resolveWeatherAtTime } from '../data/weather-resolve';
-import { clusterScaleRamp, clusterLift, pinnedCluster, steppedArcScale, type SceneChrome } from './hud-layout';
-import { homeDome, type SkyDome } from './home-model/dome';
+import { clusterScaleRamp, clusterLift, pinnedCluster, steppedArcScale, type PinnedCluster, type SceneChrome } from './hud-layout';
+import { homeDome, skyClears, type SkyDome } from './home-model/dome';
 import { centredAnchor, fittedZoom, type Area } from './home-model/framing';
 import { isBehind } from './home-model/occlusion';
 import { eyePosition } from './home-model/paint';
@@ -75,8 +75,10 @@ const WEATHER_REFRESH_INTERVAL_MS = 600_000;
 const HORIZON_INITIAL_DELAY_MS = 2500;
 const HORIZON_RETRY_DELAY_MS   = 60_000;
 const HORIZON_MAX_RETRIES      = 3;
-//Vertical gap between the chip cluster's top row and its home pill, before the kiosk scale.
+//Vertical gap between the chip cluster's top row and its home pill, and how far its side chips stand off the
+//middle, before the kiosk scale.
 const CHIP_STACK_GAP_BASE_PX = 60;
+const CHIP_SIDE_X_BASE_PX    = 84;
 
 
 function sharedBuildingsCacheGet(key: string): RawBuilding[] | null
@@ -606,7 +608,7 @@ export class HeliosEngine
     private _domeMemo?: { key: string; home: PlacedHomeModel; dome: SkyDome };
     private _fitMemo?: { key: string; home: PlacedHomeModel; zoom: number };
     //How the scene is framed around a home model on the current frame; null without one.
-    private _homeFraming: { home: PlacedHomeModel; free: Area; card: Area; clusterY: number } | null = null;
+    private _homeFraming: { home: PlacedHomeModel; free: Area; card: Area; cluster: PinnedCluster } | null = null;
     //The pitch the card opened on, which `scene-zoom: fit` is worked out for: tilting the scene by hand must not
     //resize the house.
     private _restPitch?: number;
@@ -1803,7 +1805,7 @@ export class HeliosEngine
         //fullscreen canvas. 1.0 at <= 600 px; larger on kiosk so chips float higher.
         const liftScale = this._clusterLiftScale();
         //Side chips sit this far off the home's x (a touch wide so they don't crowd the home pill/leaders).
-        const CHIP_SIDE_X_OFFSET_PX = 84 * scale;
+        const CHIP_SIDE_X_OFFSET_PX = framing?.cluster.sideX ?? CHIP_SIDE_X_BASE_PX * scale;
         //Vertical gap between the top and bottom chip rows; 60 leaves room for the L-leaders' fillet.
         const CHIP_STACK_GAP_PX     = CHIP_STACK_GAP_BASE_PX * scale;
 
@@ -1811,18 +1813,18 @@ export class HeliosEngine
         //so it sits over the building body; liftScale lets a kiosk canvas breathe.
         //Lifted with the scene zoom too: the home prism grows with the zoom, so the pill keeps clearing its roof.
         const CLUSTER_LIFT_PX = clusterLift(this._renderer.camera.zoom, liftScale, home.y, CHIP_STACK_GAP_PX);
-        const clusterY = framing ? framing.clusterY : home.y - CLUSTER_LIFT_PX;
+        const clusterY = framing?.cluster.homeY ?? home.y - CLUSTER_LIFT_PX;
         const pvX = home.x;
         //PV sits at exactly twice the home->battery vertical gap (battery is at CHIP_STACK_GAP_PX / 2 above the
         //home hub), so the PV->battery and battery->home leaders span proportional heights and their 90-degree
         //fillets open at the same angle.
-        const pvY = clusterY - CHIP_STACK_GAP_PX;
+        const pvY = framing?.cluster.pvY ?? clusterY - CHIP_STACK_GAP_PX;
         //Right column: the battery chip sits on top, pairing with PV overhead and owning the lead to the home.
         const batteryXRight     = home.x + CHIP_SIDE_X_OFFSET_PX;
-        const batteryY          = clusterY - CHIP_STACK_GAP_PX / 2;
+        const batteryY          = framing?.cluster.sideY ?? clusterY - CHIP_STACK_GAP_PX / 2;
         //Left column: the grid chip sits on TOP, mirroring the battery chip on the right.
         const leftX             = home.x - CHIP_SIDE_X_OFFSET_PX;
-        const gridY             = clusterY - CHIP_STACK_GAP_PX / 2;
+        const gridY             = batteryY;
         //Group-chip candidate anchors in the two rows below the home. Row 1 sits the SAME distance below the home
         //hub as grid/battery sit above it (CHIP_STACK_GAP_PX / 2), and row 2 is another half-gap below row 1. Same
         //left/right columns as grid/battery. The controller picks among these by active-group count.
@@ -1965,6 +1967,12 @@ export class HeliosEngine
         return this._homeFraming && { ...this._homeFraming.card, bottom: this._homeFraming.free.bottom };
     }
 
+    //Whether solar, grid and battery share one row over a detailed home.
+    public chipsInRow(): boolean
+    {
+        return this._homeFraming?.cluster.inRow ?? false;
+    }
+
     //The card's chips changed: look again at what they leave free.
     public reframe(): void
     {
@@ -1995,19 +2003,20 @@ export class HeliosEngine
             return;
         }
         const chrome  = this.chrome?.() ?? { rows: { pv: true, side: true, groups: 0 }, chipsTop: cam.height, floor: cam.height };
-        const cluster = pinnedCluster(chrome.rows, CHIP_STACK_GAP_BASE_PX * this._heliosScale());
+        const cluster = pinnedCluster(
+            chrome.rows, CHIP_STACK_GAP_BASE_PX * this._heliosScale(), CHIP_SIDE_X_BASE_PX * this._heliosScale(), cam.width, chrome.chipsTop);
         const card    = { left: 0, top: 0, right: cam.width, bottom: chrome.floor };
         //On a card too short for both, the house keeps a third of it and the chips overlap it.
         const free    = { ...card, top: Math.min(cluster.bottom, chrome.chipsTop - cam.height / 3), bottom: chrome.chipsTop };
-        this._homeFraming = { home, free, card, clusterY: cluster.homeY };
+        this._homeFraming = { home, free, card, cluster };
         if (fits)
         {
             const tilt = this._restPitch ??= this._initialPitch();
             const base = cam.pxPerMetre / cam.zoom;
-            const key  = [tilt, base, ...Object.values(free)].join('|');
+            const key  = [tilt, base, ...Object.values(free), ...Object.values(card)].join('|');
             if (this._fitMemo?.key !== key || this._fitMemo.home !== home)
             {
-                this._fitMemo = { key, home, zoom: fittedZoom(home.extent, free, tilt, base) };
+                this._fitMemo = { key, home, zoom: fittedZoom(home.extent, free, tilt, base, (turn) => skyClears(turn, home, free, card)) };
             }
             renderer.setZoom(this._fitMemo.zoom);
         }

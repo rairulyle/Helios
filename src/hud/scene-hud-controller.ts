@@ -169,8 +169,13 @@ export class SceneHudController
         }
         const homeX = layout.home.x;
         const homeY = layout.home.y;
-        //Chip-side start: nudge horizontally toward home.
         const dirH = homeX > chipX ? 1 : -1;
+        //Beside the solar chip, the way to the home pill is down first and into its side.
+        if (chipY === layout.pvLabel.y)
+        {
+            return this._buildLPath(chipX, chipY, homeX - dirH * HOME_PILL_HALF_WIDTH_PX, homeY, true);
+        }
+        //Chip-side start: nudge horizontally toward home.
         const dirV = homeY > chipY ? 1 : -1;
         const sx = chipX + dirH * CHIP_HOME_NUDGE_PX;
         const sy = chipY;

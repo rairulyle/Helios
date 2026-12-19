@@ -13,7 +13,8 @@ export interface Area
     bottom: number;
 }
 
-const FIT_MARGIN    = 0.08;
+const FIT_MARGIN_X  = 0.08;
+const FIT_MARGIN_Y  = 0.04;
 const FIT_ZOOM_MIN  = 0.5;
 const FIT_ZOOM_MAX  = 16;
 //The bearings a full turn is judged on.
@@ -113,13 +114,21 @@ export function largest(low: number, full: number, fits: (value: number) => bool
 }
 
 //The zoom that fills the area, judged over a full turn so that the house keeps its size while it is dragged round.
-export function fittedZoom(points: Vec3[], area: Area, tiltDeg: number, basePxPerMetre: number): number
+//`leavesRoom` can ask for less, given the cameras of that turn.
+export function fittedZoom(
+    points: Vec3[], area: Area, tiltDeg: number, basePxPerMetre: number,
+    leavesRoom: (turn: SceneCamera[]) => boolean = () => true,
+): number
 {
-    const width  = (area.right - area.left) * (1 - 2 * FIT_MARGIN);
-    const height = (area.bottom - area.top) * (1 - 2 * FIT_MARGIN);
-    return largest(FIT_ZOOM_MIN, FIT_ZOOM_MAX, (zoom) => fullTurn(tiltDeg, basePxPerMetre * zoom).every((cam) =>
+    const width  = (area.right - area.left) * (1 - 2 * FIT_MARGIN_X);
+    const height = (area.bottom - area.top) * (1 - 2 * FIT_MARGIN_Y);
+    return largest(FIT_ZOOM_MIN, FIT_ZOOM_MAX, (zoom) =>
     {
-        const box = boundsOf(cam, points);
-        return box.right - box.left <= width && box.bottom - box.top <= height;
-    }));
+        const turn = fullTurn(tiltDeg, basePxPerMetre * zoom);
+        return turn.every((cam) =>
+        {
+            const box = boundsOf(cam, points);
+            return box.right - box.left <= width && box.bottom - box.top <= height;
+        }) && leavesRoom(turn);
+    });
 }

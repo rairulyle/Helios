@@ -7,7 +7,7 @@ import { renderDayCurve, type DayCurveData } from '../src/scene/day-curve';
 import { HeliosEngine } from '../src/scene/helios-engine';
 import { parseHomeModel } from '../src/scene/home-model/format';
 import { getSunPosition } from '../src/core/time/sun';
-import { homeDome } from '../src/scene/home-model/dome';
+import { homeDome, skyClears } from '../src/scene/home-model/dome';
 import { isBehind } from '../src/scene/home-model/occlusion';
 import { boundsOf, centredAnchor, fittedZoom, fullTurn, outermostPoints, type Area } from '../src/scene/home-model/framing';
 import { placeHomeModel } from '../src/scene/home-model/place';
@@ -64,7 +64,7 @@ describe('scene-zoom: fit', () =>
             const box = boundsOf(cam, HOUSE.extent);
             return Math.max((box.right - box.left) / (free.right - free.left), (box.bottom - box.top) / (free.bottom - free.top));
         });
-        expect(Math.max(...share)).toBeLessThanOrEqual(0.84);
+        expect(Math.max(...share)).toBeLessThanOrEqual(0.92);
         expect(Math.max(...share)).toBeGreaterThan(0.83);
     });
 
@@ -73,6 +73,22 @@ describe('scene-zoom: fit', () =>
         const [phone, desktop] = [SIZES[0], SIZES[2]].map((s) => fittedZoom(HOUSE.extent, areaOf(...s), PITCH, BASE_PX));
         expect(Number.isInteger(phone * 2)).toBe(false);
         expect(desktop).toBeGreaterThan(phone);
+    });
+});
+
+describe('scene-zoom: fit and the sun path', () =>
+{
+    it('gives up some size where the path would not get around the house', () =>
+    {
+        const free  = areaOf(700, 440);
+        const card  = { left: 0, top: 0, right: 700, bottom: 440 };
+        const tall  = { ...HOUSE, height: HOUSE.height * 1.5 };
+        const room  = (zoom: number): boolean => skyClears(fullTurn(PITCH, BASE_PX * zoom), tall, free, card);
+        const alone = fittedZoom(HOUSE.extent, free, PITCH, BASE_PX);
+        const both  = fittedZoom(HOUSE.extent, free, PITCH, BASE_PX, (turn) => skyClears(turn, tall, free, card));
+        expect(room(alone)).toBe(false);
+        expect(both).toBeLessThan(alone);
+        expect(room(both)).toBe(true);
     });
 });
 
@@ -176,12 +192,31 @@ describe('the chips around a home model', () =>
 {
     it('start 16 px from the top and end above the house, whichever rows are shown', () =>
     {
-        const top = (rows: Parameters<typeof pinnedCluster>[0]): number =>
-            pinnedCluster(rows, 60).homeY - (rows.pv ? 60 : rows.side ? 30 : 0) - 13;
+        const place = (rows: Parameters<typeof pinnedCluster>[0]): ReturnType<typeof pinnedCluster> => pinnedCluster(rows, 60, 84, 296, 600);
+        const top   = (rows: Parameters<typeof pinnedCluster>[0]): number =>
+            place(rows).homeY - (rows.pv ? 60 : rows.side ? 30 : 0) - 13;
         expect(top({ pv: true, side: true, groups: 0 })).toBe(16);
         expect(top({ pv: false, side: true, groups: 0 })).toBe(16);
         expect(top({ pv: false, side: false, groups: 0 })).toBe(16);
-        expect([0, 1, 2, 3, 4].map((groups) => pinnedCluster({ pv: true, side: true, groups }, 60).bottom)).toEqual([102, 162, 132, 162, 162]);
+        expect([0, 1, 2, 3, 4].map((groups) => place({ pv: true, side: true, groups }).bottom)).toEqual([102, 162, 132, 162, 162]);
+    });
+
+    it.each([288, 312, 360, 700])('share one row on a low card %i px wide, without touching each other or its edge', (width) =>
+    {
+        const row  = pinnedCluster({ pv: true, side: true, groups: 0 }, 60, 84, width, 280);
+        const chip = Math.min(106, (width - 28) / 3);
+        expect(row).toMatchObject({ inRow: true, pvY: 29, sideY: 29 });
+        expect(row.bottom).toBeLessThan(pinnedCluster({ pv: true, side: true, groups: 0 }, 60, 84, width, 900).bottom);
+        expect(row.sideX).toBeGreaterThanOrEqual(chip + 6);
+        expect(width / 2 - row.sideX - chip / 2).toBeGreaterThanOrEqual(7.9);
+    });
+
+    it('stay in two rows on a tall card, a narrow one, or with nothing beside the solar chip', () =>
+    {
+        const rows = { pv: true, side: true, groups: 0 };
+        expect(pinnedCluster(rows, 60, 84, 312, 428).inRow).toBe(false);
+        expect(pinnedCluster(rows, 60, 84, 270, 280).inRow).toBe(false);
+        expect(pinnedCluster({ ...rows, side: false }, 60, 84, 312, 280).inRow).toBe(false);
     });
 
     it('never get covered by the chip of the sun', () =>

@@ -1673,6 +1673,7 @@ export class HeliosCard extends LitElement
             cameraLocked      ? 'camera-locked'  : '',
             this.preview      ? 'helios-edit'    : '',
             this._engine?.homeSceneBox() ? 'has-home-model' : '',
+            this._engine?.chipsInRow()   ? 'chips-in-row'   : '',
         ].filter(Boolean).join(' ');
         //Selected-chip accent for the timeline + period-selector top borders (always), plus the detail-panel
         //accent (same colour) only when the panel is open.
